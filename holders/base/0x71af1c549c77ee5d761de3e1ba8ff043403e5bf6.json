@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-11T17:01:46Z",
+ "updated": "2026-12-11T22:53:54Z",
  "tokens": {
   "1": [
    {
@@ -3261,7 +3261,7 @@
   "48": [
    {
     "name": "TheLSDHotel",
-    "bal": 9
+    "bal": 8
    },
    {
     "name": "akbar58",
@@ -3293,6 +3293,10 @@
    },
    {
     "name": "0xd210…6a5f",
+    "bal": 1
+   },
+   {
+    "name": "0xe0ba…752f",
     "bal": 1
    }
   ],
@@ -3476,7 +3480,7 @@
  "collection": [
   {
    "name": "TheLSDHotel",
-   "bal": 1307
+   "bal": 1306
   },
   {
    "name": "LuciaPV_1",
@@ -5068,6 +5072,10 @@
   },
   {
    "name": "0xe09e…007c",
+   "bal": 1
+  },
+  {
+   "name": "0xe0ba…752f",
    "bal": 1
   },
   {
