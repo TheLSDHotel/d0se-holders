@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-11T04:16:48Z",
+ "updated": "2026-12-11T17:01:46Z",
  "tokens": {
   "1": [
    {
@@ -3043,7 +3043,7 @@
   "43": [
    {
     "name": "TheLSDHotel",
-    "bal": 4
+    "bal": 3
    },
    {
     "name": "3-6-9",
@@ -3091,6 +3091,10 @@
    },
    {
     "name": "SoulSnatcher666",
+    "bal": 1
+   },
+   {
+    "name": "WebVR",
     "bal": 1
    },
    {
@@ -3472,7 +3476,7 @@
  "collection": [
   {
    "name": "TheLSDHotel",
-   "bal": 1308
+   "bal": 1307
   },
   {
    "name": "LuciaPV_1",
@@ -3747,6 +3751,10 @@
    "bal": 3
   },
   {
+   "name": "WebVR",
+   "bal": 3
+  },
+  {
    "name": "-TrickStar-",
    "bal": 2
   },
@@ -3920,10 +3928,6 @@
   },
   {
    "name": "veraWang",
-   "bal": 2
-  },
-  {
-   "name": "WebVR",
    "bal": 2
   },
   {
