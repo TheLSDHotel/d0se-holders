@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-12T17:01:17Z",
+ "updated": "2026-12-12T22:57:28Z",
  "tokens": {
   "1": [
    {
@@ -1672,10 +1672,6 @@
     "bal": 1
    },
    {
-    "name": "gkkgh",
-    "bal": 1
-   },
-   {
     "name": "McFrogg",
     "bal": 1
    },
@@ -1685,6 +1681,10 @@
    },
    {
     "name": "ThePunisherX69",
+    "bal": 1
+   },
+   {
+    "name": "VULCAN-jqma0ayz",
     "bal": 1
    },
    {
@@ -4195,10 +4195,6 @@
    "bal": 1
   },
   {
-   "name": "gkkgh",
-   "bal": 1
-  },
-  {
    "name": "Grubbdeg11",
    "bal": 1
   },
@@ -4556,6 +4552,10 @@
   },
   {
    "name": "voodoonemesi",
+   "bal": 1
+  },
+  {
+   "name": "VULCAN-jqma0ayz",
    "bal": 1
   },
   {
