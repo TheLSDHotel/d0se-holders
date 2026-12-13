@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-12T22:57:28Z",
+ "updated": "2026-12-13T04:56:11Z",
  "tokens": {
   "1": [
    {
@@ -1384,7 +1384,7 @@
     "bal": 1
    },
    {
-    "name": "LAWAK",
+    "name": "NYILPER",
     "bal": 1
    },
    {
@@ -2162,11 +2162,11 @@
     "bal": 1
    },
    {
-    "name": "LAWAK",
+    "name": "Master_Lord_6iXth",
     "bal": 1
    },
    {
-    "name": "Master_Lord_6iXth",
+    "name": "NYILPER",
     "bal": 1
    },
    {
@@ -2656,7 +2656,7 @@
     "bal": 1
    },
    {
-    "name": "LAWAK",
+    "name": "NYILPER",
     "bal": 1
    },
    {
@@ -2980,7 +2980,7 @@
     "bal": 1
    },
    {
-    "name": "LAWAK",
+    "name": "NYILPER",
     "bal": 1
    },
    {
@@ -3599,10 +3599,6 @@
    "bal": 4
   },
   {
-   "name": "LAWAK",
-   "bal": 4
-  },
-  {
    "name": "lildillionaire",
    "bal": 4
   },
@@ -3632,6 +3628,10 @@
   },
   {
    "name": "NFT_Supply",
+   "bal": 4
+  },
+  {
+   "name": "NYILPER",
    "bal": 4
   },
   {
