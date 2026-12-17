@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-14T04:58:57Z",
+ "updated": "2026-12-17T17:03:14Z",
  "tokens": {
   "1": [
    {
@@ -1637,7 +1637,7 @@
   "10": [
    {
     "name": "TheLSDHotel",
-    "bal": 18
+    "bal": 16
    },
    {
     "name": "000000000000123",
@@ -1661,6 +1661,10 @@
    },
    {
     "name": "jenn.eth",
+    "bal": 1
+   },
+   {
+    "name": "JimenaBuenaVida",
     "bal": 1
    },
    {
@@ -1693,6 +1697,10 @@
    },
    {
     "name": "MooseKnuckleJuice",
+    "bal": 1
+   },
+   {
+    "name": "MxxNParis",
     "bal": 1
    },
    {
@@ -3207,10 +3215,14 @@
   "31": [
    {
     "name": "TheLSDHotel",
-    "bal": 29
+    "bal": 28
    },
    {
     "name": "bkadir700",
+    "bal": 1
+   },
+   {
+    "name": "CubistHood",
     "bal": 1
    },
    {
@@ -3259,7 +3271,11 @@
   "33": [
    {
     "name": "TheLSDHotel",
-    "bal": 32
+    "bal": 31
+   },
+   {
+    "name": "JimenaBuenaVida",
+    "bal": 1
    }
   ],
   "34": [
@@ -3291,7 +3307,11 @@
   "35": [
    {
     "name": "TheLSDHotel",
-    "bal": 30
+    "bal": 29
+   },
+   {
+    "name": "MxxNParis",
+    "bal": 1
    }
   ],
   "36": [
@@ -3703,7 +3723,7 @@
   "47": [
    {
     "name": "TheLSDHotel",
-    "bal": 8
+    "bal": 7
    },
    {
     "name": "0xZikker",
@@ -3730,6 +3750,10 @@
     "bal": 1
    },
    {
+    "name": "StrangerSolemn",
+    "bal": 1
+   },
+   {
     "name": "Treesloth",
     "bal": 1
    },
@@ -3749,7 +3773,7 @@
   "48": [
    {
     "name": "TheLSDHotel",
-    "bal": 8
+    "bal": 7
    },
    {
     "name": "akbar58",
@@ -3761,6 +3785,10 @@
    },
    {
     "name": "Laika7",
+    "bal": 1
+   },
+   {
+    "name": "StrangerSolemn",
     "bal": 1
    },
    {
@@ -4016,7 +4044,7 @@
  "collection": [
   {
    "name": "TheLSDHotel",
-   "bal": 1169
+   "bal": 1162
   },
   {
    "name": "LuciaPV_1",
@@ -4407,6 +4435,10 @@
    "bal": 2
   },
   {
+   "name": "JimenaBuenaVida",
+   "bal": 2
+  },
+  {
    "name": "Jojugata",
    "bal": 2
   },
@@ -4436,6 +4468,10 @@
   },
   {
    "name": "Mostoogood",
+   "bal": 2
+  },
+  {
+   "name": "MxxNParis",
    "bal": 2
   },
   {
@@ -4680,6 +4716,10 @@
   },
   {
    "name": "Cryptosheep5",
+   "bal": 1
+  },
+  {
+   "name": "CubistHood",
    "bal": 1
   },
   {
@@ -5240,6 +5280,14 @@
   },
   {
    "name": "StellarNFTHunter",
+   "bal": 1
+  },
+  {
+   "name": "StrangerSolemn",
+   "bal": 1
+  },
+  {
+   "name": "StrangerSolemn",
    "bal": 1
   },
   {
