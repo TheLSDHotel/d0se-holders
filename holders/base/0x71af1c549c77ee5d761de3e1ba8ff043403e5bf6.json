@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-19T05:30:37Z",
+ "updated": "2026-12-19T17:33:11Z",
  "tokens": {
   "1": [
    {
@@ -5502,10 +5502,6 @@
     "bal": 1
    },
    {
-    "name": "asdfeartbasdac",
-    "bal": 1
-   },
-   {
     "name": "ChillGiver",
     "bal": 1
    },
@@ -5535,6 +5531,10 @@
    },
    {
     "name": "RIGHT-CLICK-DAT",
+    "bal": 1
+   },
+   {
+    "name": "snailed_it",
     "bal": 1
    },
    {
@@ -6760,10 +6760,6 @@
   },
   {
    "name": "ardadurak",
-   "bal": 1
-  },
-  {
-   "name": "asdfeartbasdac",
    "bal": 1
   },
   {
@@ -8004,6 +8000,10 @@
   },
   {
    "name": "slidefx",
+   "bal": 1
+  },
+  {
+   "name": "snailed_it",
    "bal": 1
   },
   {
