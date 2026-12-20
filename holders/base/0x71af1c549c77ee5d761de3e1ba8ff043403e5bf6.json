@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-19T17:33:11Z",
+ "updated": "2026-12-20T17:03:01Z",
  "tokens": {
   "1": [
    {
@@ -43,6 +43,10 @@
    },
    {
     "name": "EssisW",
+    "bal": 1
+   },
+   {
+    "name": "flokdex",
     "bal": 1
    },
    {
@@ -91,10 +95,6 @@
    },
    {
     "name": "L1LBros",
-    "bal": 1
-   },
-   {
-    "name": "LuciaPV_1",
     "bal": 1
    },
    {
@@ -704,6 +704,10 @@
     "bal": 1
    },
    {
+    "name": "flokdex",
+    "bal": 1
+   },
+   {
     "name": "Gizmo305",
     "bal": 1
    },
@@ -737,10 +741,6 @@
    },
    {
     "name": "lildillionaire",
-    "bal": 1
-   },
-   {
-    "name": "LuciaPV_1",
     "bal": 1
    },
    {
@@ -902,7 +902,7 @@
     "bal": 1
    },
    {
-    "name": "LuciaPV_1",
+    "name": "flokdex",
     "bal": 2
    },
    {
@@ -1196,6 +1196,10 @@
     "bal": 1
    },
    {
+    "name": "flokdex",
+    "bal": 1
+   },
+   {
     "name": "FZF-Vault",
     "bal": 1
    },
@@ -1217,10 +1221,6 @@
    },
    {
     "name": "lildillionaire",
-    "bal": 1
-   },
-   {
-    "name": "LuciaPV_1",
     "bal": 1
    },
    {
@@ -1414,6 +1414,10 @@
     "bal": 1
    },
    {
+    "name": "flokdex",
+    "bal": 1
+   },
+   {
     "name": "Getrichordietrying10",
     "bal": 1
    },
@@ -1443,10 +1447,6 @@
    },
    {
     "name": "llouzegh",
-    "bal": 1
-   },
-   {
-    "name": "LuciaPV_1",
     "bal": 1
    },
    {
@@ -2060,6 +2060,10 @@
     "bal": 1
    },
    {
+    "name": "flokdex",
+    "bal": 1
+   },
+   {
     "name": "GokiVault",
     "bal": 1
    },
@@ -2093,10 +2097,6 @@
    },
    {
     "name": "LilEgo",
-    "bal": 1
-   },
-   {
-    "name": "LuciaPV_1",
     "bal": 1
    },
    {
@@ -2688,6 +2688,10 @@
     "bal": 1
    },
    {
+    "name": "flokdex",
+    "bal": 1
+   },
+   {
     "name": "Gawddamn",
     "bal": 1
    },
@@ -2713,10 +2717,6 @@
    },
    {
     "name": "LilEgo",
-    "bal": 1
-   },
-   {
-    "name": "LuciaPV_1",
     "bal": 1
    },
    {
@@ -6115,7 +6115,7 @@
    "bal": 643
   },
   {
-   "name": "LuciaPV_1",
+   "name": "flokdex",
    "bal": 8
   },
   {
