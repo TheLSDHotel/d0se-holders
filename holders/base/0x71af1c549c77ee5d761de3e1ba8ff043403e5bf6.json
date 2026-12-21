@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-20T17:03:01Z",
+ "updated": "2026-12-21T05:42:28Z",
  "tokens": {
   "1": [
    {
@@ -1212,7 +1212,7 @@
     "bal": 1
    },
    {
-    "name": "ieatded",
+    "name": "ieatddd",
     "bal": 1
    },
    {
@@ -2282,6 +2282,10 @@
     "bal": 1
    },
    {
+    "name": "notyourguy.base.eth",
+    "bal": 1
+   },
+   {
     "name": "RDCrypto",
     "bal": 1
    },
@@ -2303,10 +2307,6 @@
    },
    {
     "name": "0x32d2…a97f",
-    "bal": 1
-   },
-   {
-    "name": "0x34c2…7bdc",
     "bal": 1
    },
    {
@@ -4162,6 +4162,10 @@
     "bal": 26
    },
    {
+    "name": "0xemyleeeee.base.eth",
+    "bal": 1
+   },
+   {
     "name": "0xForza",
     "bal": 1
    },
@@ -4195,10 +4199,6 @@
    },
    {
     "name": "pelpapelpa",
-    "bal": 1
-   },
-   {
-    "name": "0x3011…3264",
     "bal": 1
    },
    {
@@ -4676,6 +4676,10 @@
     "bal": 1
    },
    {
+    "name": "olamilekanyy.base.et",
+    "bal": 1
+   },
+   {
     "name": "pajeetking",
     "bal": 1
    },
@@ -4737,10 +4741,6 @@
    },
    {
     "name": "0x9897…706f",
-    "bal": 1
-   },
-   {
-    "name": "0x9b5d…8319",
     "bal": 1
    },
    {
@@ -6599,6 +6599,10 @@
    "bal": 1
   },
   {
+   "name": "0xemyleeeee.base.eth",
+   "bal": 1
+  },
+  {
    "name": "0xForza",
    "bal": 1
   },
@@ -7291,7 +7295,7 @@
    "bal": 1
   },
   {
-   "name": "ieatded",
+   "name": "ieatddd",
    "bal": 1
   },
   {
@@ -7763,6 +7767,10 @@
    "bal": 1
   },
   {
+   "name": "notyourguy.base.eth",
+   "bal": 1
+  },
+  {
    "name": "ocsea",
    "bal": 1
   },
@@ -7772,6 +7780,10 @@
   },
   {
    "name": "ok11ok11",
+   "bal": 1
+  },
+  {
+   "name": "olamilekanyy.base.et",
    "bal": 1
   },
   {
@@ -8943,10 +8955,6 @@
    "bal": 1
   },
   {
-   "name": "0x3011…3264",
-   "bal": 1
-  },
-  {
    "name": "0x31b7…e809",
    "bal": 1
   },
@@ -8980,10 +8988,6 @@
   },
   {
    "name": "0x3496…8008",
-   "bal": 1
-  },
-  {
-   "name": "0x34c2…7bdc",
    "bal": 1
   },
   {
@@ -9664,10 +9668,6 @@
   },
   {
    "name": "0x9ae3…988d",
-   "bal": 1
-  },
-  {
-   "name": "0x9b5d…8319",
    "bal": 1
   },
   {
