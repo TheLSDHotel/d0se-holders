@@ -1,0 +1,11 @@
+-----BEGIN TRUST PASSPORT LINK-----
+The Verified Commons Trust Passport: GitHub link
+Agent: ERC-8004 #57223
+Registry: eip155:1:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432
+GitHub account: TheLSDHotel
+Signer wallet: 0xf336986484d27933edd2aba916f3ba56e87417e8
+Show GitHub username on passport: no
+Issued: 2026-12-21
+This links the GitHub account above to this agent. Signing it is not a transaction and costs nothing.
+-----END TRUST PASSPORT LINK-----
+Signature: 0x2022fec0883278d76883177b0a63ab1ad76e6ea6a4f01543498ece4a86e3874930031d32fa974f29e1e69b8ca4b2beddef9b2314eca55610b5d2836fa03335381b
