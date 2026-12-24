@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-21T05:42:28Z",
+ "updated": "2026-12-24T09:28:00Z",
  "tokens": {
   "1": [
    {
@@ -1580,10 +1580,6 @@
   ],
   "8": [
    {
-    "name": "TheLSDHotel",
-    "bal": 1
-   },
-   {
     "name": "AlphaBR",
     "bal": 1
    },
@@ -1673,6 +1669,10 @@
    },
    {
     "name": "pashneyaka",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -2814,10 +2814,6 @@
   ],
   "15": [
    {
-    "name": "TheLSDHotel",
-    "bal": 1
-   },
-   {
     "name": "alexcooper8073",
     "bal": 1
    },
@@ -2887,6 +2883,10 @@
    },
    {
     "name": "PsychoKitty",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -3265,7 +3265,7 @@
   "18": [
    {
     "name": "TheLSDHotel",
-    "bal": 22
+    "bal": 21
    },
    {
     "name": "-TrickStar-",
@@ -3333,6 +3333,10 @@
    },
    {
     "name": "PlayerCellat",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -3672,10 +3676,6 @@
   ],
   "22": [
    {
-    "name": "TheLSDHotel",
-    "bal": 1
-   },
-   {
     "name": "brianwilson6840",
     "bal": 1
    },
@@ -3705,6 +3705,10 @@
    },
    {
     "name": "nathanwilson",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -3847,7 +3851,7 @@
   "23": [
    {
     "name": "TheLSDHotel",
-    "bal": 7
+    "bal": 6
    },
    {
     "name": "20F3",
@@ -3899,6 +3903,10 @@
    },
    {
     "name": "Matto",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -3992,10 +4000,6 @@
   ],
   "24": [
    {
-    "name": "TheLSDHotel",
-    "bal": 1
-   },
-   {
     "name": "caonhatan",
     "bal": 1
    },
@@ -4037,6 +4041,10 @@
    },
    {
     "name": "OsOk",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -4159,7 +4167,7 @@
   "25": [
    {
     "name": "TheLSDHotel",
-    "bal": 26
+    "bal": 25
    },
    {
     "name": "0xemyleeeee.base.eth",
@@ -4199,6 +4207,10 @@
    },
    {
     "name": "pelpapelpa",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -4640,10 +4652,6 @@
   ],
   "30": [
    {
-    "name": "TheLSDHotel",
-    "bal": 1
-   },
-   {
     "name": "amandavz6",
     "bal": 1
    },
@@ -4681,6 +4689,10 @@
    },
    {
     "name": "pajeetking",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -4783,7 +4795,7 @@
   "31": [
    {
     "name": "TheLSDHotel",
-    "bal": 18
+    "bal": 17
    },
    {
     "name": "Abcdefz_",
@@ -4815,6 +4827,10 @@
    },
    {
     "name": "NFT_GROUP_INC",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -5396,10 +5412,6 @@
   ],
   "42": [
    {
-    "name": "TheLSDHotel",
-    "bal": 1
-   },
-   {
     "name": "BADNEWzBears",
     "bal": 1
    },
@@ -5429,6 +5441,10 @@
    },
    {
     "name": "pashneyaka",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -5491,7 +5507,7 @@
   "43": [
    {
     "name": "TheLSDHotel",
-    "bal": 3
+    "bal": 2
    },
    {
     "name": "3-6-9",
@@ -5527,6 +5543,10 @@
    },
    {
     "name": "Nielssaa",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -5761,7 +5781,7 @@
   "48": [
    {
     "name": "TheLSDHotel",
-    "bal": 6
+    "bal": 5
    },
    {
     "name": "akbar58",
@@ -5773,6 +5793,10 @@
    },
    {
     "name": "Laika7",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -5811,10 +5835,14 @@
   "49": [
    {
     "name": "TheLSDHotel",
-    "bal": 11
+    "bal": 10
    },
    {
     "name": "gir9",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -5859,10 +5887,14 @@
   "51": [
    {
     "name": "TheLSDHotel",
-    "bal": 9
+    "bal": 8
    },
    {
     "name": "Laskidii",
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
     "bal": 1
    },
    {
@@ -5981,7 +6013,11 @@
   "56": [
    {
     "name": "TheLSDHotel",
-    "bal": 8
+    "bal": 7
+   },
+   {
+    "name": "Rad3n25",
+    "bal": 1
    },
    {
     "name": "0x0635…c4ca",
@@ -6099,12 +6135,16 @@
   "63": [
    {
     "name": "TheLSDHotel",
-    "bal": 2
+    "bal": 1
+   },
+   {
+    "name": "Rad3n25",
+    "bal": 1
    }
   ],
   "64": [
    {
-    "name": "TheLSDHotel",
+    "name": "Rad3n25",
     "bal": 1
    }
   ]
@@ -6112,7 +6152,11 @@
  "collection": [
   {
    "name": "TheLSDHotel",
-   "bal": 643
+   "bal": 626
+  },
+  {
+   "name": "Rad3n25",
+   "bal": 17
   },
   {
    "name": "flokdex",
