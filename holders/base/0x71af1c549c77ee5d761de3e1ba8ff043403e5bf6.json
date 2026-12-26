@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-24T09:28:00Z",
+ "updated": "2026-12-26T01:37:53Z",
  "tokens": {
   "1": [
    {
@@ -5898,7 +5898,7 @@
     "bal": 1
    },
    {
-    "name": "Voigisn",
+    "name": "Typos1",
     "bal": 1
    },
    {
@@ -8211,6 +8211,10 @@
    "bal": 1
   },
   {
+   "name": "Typos1",
+   "bal": 1
+  },
+  {
    "name": "very_low_profile",
    "bal": 1
   },
@@ -8220,10 +8224,6 @@
   },
   {
    "name": "vinaykgowda",
-   "bal": 1
-  },
-  {
-   "name": "Voigisn",
    "bal": 1
   },
   {
