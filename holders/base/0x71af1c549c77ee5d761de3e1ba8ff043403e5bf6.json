@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-26T02:03:34Z",
+ "updated": "2026-12-28T06:08:14Z",
  "tokens": {
   "1": [
    {
@@ -2850,10 +2850,6 @@
     "bal": 1
    },
    {
-    "name": "HardScale",
-    "bal": 1
-   },
-   {
     "name": "JDddj",
     "bal": 1
    },
@@ -2943,6 +2939,10 @@
    },
    {
     "name": "0x38fc…ad82",
+    "bal": 1
+   },
+   {
+    "name": "0x3b58…80be",
     "bal": 1
    },
    {
@@ -3462,6 +3462,10 @@
     "bal": 1
    },
    {
+    "name": "qjqj",
+    "bal": 1
+   },
+   {
     "name": "Raminzare",
     "bal": 1
    },
@@ -3499,10 +3503,6 @@
    },
    {
     "name": "0x8a3d…b800",
-    "bal": 1
-   },
-   {
-    "name": "0x8fac…fcfe",
     "bal": 1
    },
    {
@@ -4532,6 +4532,10 @@
     "bal": 1
    },
    {
+    "name": "qjqj",
+    "bal": 1
+   },
+   {
     "name": "Raminzare",
     "bal": 1
    },
@@ -4561,10 +4565,6 @@
    },
    {
     "name": "0x8a3d…b800",
-    "bal": 1
-   },
-   {
-    "name": "0x8fac…fcfe",
     "bal": 1
    },
    {
@@ -6603,6 +6603,10 @@
    "bal": 2
   },
   {
+   "name": "qjqj",
+   "bal": 2
+  },
+  {
    "name": "SammyCraigars",
    "bal": 2
   },
@@ -7292,10 +7296,6 @@
   },
   {
    "name": "hapegang.eth",
-   "bal": 1
-  },
-  {
-   "name": "HardScale",
    "bal": 1
   },
   {
@@ -8551,10 +8551,6 @@
    "bal": 2
   },
   {
-   "name": "0x8fac…fcfe",
-   "bal": 2
-  },
-  {
    "name": "0x93a0…e60f",
    "bal": 2
   },
@@ -9068,6 +9064,10 @@
   },
   {
    "name": "0x3b1e…2c18",
+   "bal": 1
+  },
+  {
+   "name": "0x3b58…80be",
    "bal": 1
   },
   {
