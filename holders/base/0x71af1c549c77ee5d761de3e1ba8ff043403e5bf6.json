@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-28T06:08:14Z",
+ "updated": "2026-12-28T17:05:40Z",
  "tokens": {
   "1": [
    {
@@ -3572,15 +3572,15 @@
     "bal": 1
    },
    {
-    "name": "ghostygallery",
-    "bal": 1
-   },
-   {
     "name": "Nicholas_nft",
     "bal": 1
    },
    {
     "name": "ok11ok11",
+    "bal": 1
+   },
+   {
+    "name": "placeholder_whallet",
     "bal": 1
    },
    {
@@ -5526,10 +5526,6 @@
     "bal": 1
    },
    {
-    "name": "ghostygallery",
-    "bal": 1
-   },
-   {
     "name": "helloyasumii",
     "bal": 1
    },
@@ -5543,6 +5539,10 @@
    },
    {
     "name": "Nielssaa",
+    "bal": 1
+   },
+   {
+    "name": "placeholder_whallet",
     "bal": 1
    },
    {
@@ -6515,10 +6515,6 @@
    "bal": 2
   },
   {
-   "name": "ghostygallery",
-   "bal": 2
-  },
-  {
    "name": "GnarFather",
    "bal": 2
   },
@@ -6596,6 +6592,10 @@
   },
   {
    "name": "PhantomSERO",
+   "bal": 2
+  },
+  {
+   "name": "placeholder_whallet",
    "bal": 2
   },
   {
