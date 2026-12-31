@@ -1,0 +1,113 @@
+{
+  "version": "nav-v1",
+  "sites": [
+    {
+      "id": "hotel",
+      "label": "HOTEL",
+      "href": "https://thelsdhotel.com/",
+      "hosts": [
+        "thelsdhotel.com",
+        "www.thelsdhotel.com",
+        "thelsdhotel.grok.me"
+      ]
+    },
+    {
+      "id": "vault",
+      "label": "VAULT",
+      "href": "https://lsd.thelsdhotel.com/",
+      "hosts": [
+        "lsd.thelsdhotel.com",
+        "lsdhotelnft.grok.me"
+      ]
+    },
+    {
+      "id": "lsdraw",
+      "label": "LSDRAW",
+      "href": "https://lsdraw.thelsdhotel.com/",
+      "hosts": [
+        "lsdraw.thelsdhotel.com",
+        "lsdraw.grok.me"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "label": "HOME",
+      "href": "https://thelsdhotel.com/"
+    },
+    {
+      "id": "vault",
+      "label": "VAULT",
+      "href": "https://lsd.thelsdhotel.com/"
+    },
+    {
+      "id": "agents",
+      "label": "AGENTS",
+      "href": "https://thelsdhotel.com/agents"
+    },
+    {
+      "id": "swarm",
+      "label": "SWARM",
+      "href": "https://thelsdhotel.com/swarm"
+    },
+    {
+      "id": "room333",
+      "label": "ROOM 333",
+      "href": "https://thelsdhotel.com/room333"
+    },
+    {
+      "id": "bbs",
+      "label": "BBS",
+      "href": "https://thelsdhotel.com/bbs"
+    },
+    {
+      "id": "game",
+      "label": "GAME",
+      "href": "https://lsd.thelsdhotel.com/?game=1",
+      "style": "game"
+    }
+  ],
+  "utilities": [
+    {
+      "id": "giphy",
+      "label": "GIPHY",
+      "href": "https://thelsdhotel.com/giphy",
+      "style": "giphy"
+    },
+    {
+      "id": "wallet",
+      "label": "WALLET",
+      "event": "lsd-nav:wallet",
+      "led": true
+    },
+    {
+      "id": "sound",
+      "label": "SOUND",
+      "event": "lsd-nav:sound",
+      "led": true
+    }
+  ],
+  "activeRules": {
+    "note": "host decides the site; path/query decides the page",
+    "hotel": {
+      "/": "home",
+      "/agents": "agents",
+      "/swarm": "swarm",
+      "/room333": "room333",
+      "/room-333": "room333",
+      "/bbs": "bbs",
+      "/bbs/*": "bbs",
+      "/giphy": "giphy",
+      "/t/*": "home"
+    },
+    "vault": {
+      "/": "vault",
+      "/?game=1": "game",
+      "/play": "game"
+    },
+    "lsdraw": {
+      "*": null
+    }
+  }
+}
