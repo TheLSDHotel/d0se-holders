@@ -2217,25 +2217,27 @@ var LEGAL_WAREZ_RELEASES = [
     ]
   },
   {
-    file: "CHILLZ-AP.ZIP", size: "21.8 MB", date: "2026-12", group: "CHILLZ [CHZ]",
-    title: "ChillZ Player BETA", license: "MIT LICENSE (bring your own legally owned games)",
+    file: "CHILLZ-AP.ZIP", size: "21.7 MB", date: "2026-12", group: "CHILLZ [CHZ]",
+    title: "ChillZ v1.1.0 BETA", license: "MIT LICENSE (bring your own legally owned games)",
     url: "https://chillz-adventure-player.vercel.app/",
     featured: true,
     banner: [
       " ▄█████╗██╗  ██╗███████╗  ░░ FEATURED RELEASE ░░",
       " ██╔════╝██║  ██║╚══███╔╝  CHILLZ PRESENTS:",
       " ██║     ███████║  ███╔╝   >> ADVENTURE PLAYER <<",
-      " ╚█████╗ ██║  ██║███████╗  v1.0.0  ** BETA **",
+      " ╚█████╗ ██║  ██║███████╗  v1.1.0  ** BETA **",
       "  ╚════╝ ╚═╝  ╚═╝╚══════╝  Bring your own games + bot"
     ],
     notes: [
-      "RELEASE : ChillZ Adventure Player v1.0.0  *** BETA ***",
-      "STATUS  : BETA release - verified on Linux only so far.",
-      "FILE    : ChillZ-Adventure-Player-v1.0.0.zip (22,804,969 bytes)",
-      "SHA-256 : b605dfd07ae9eea0eda75da8879cab72cd748d74f8a18afaea91f224c3ef588a",
-      "GAMES   : Bring your own! Auto-detects Steam & GOG; free ScummVM starters",
-      "          BASS, FOTAQ, Lure & Drascula fetched from scummvm.org.",
-      "AI BOT  : Bring your own bot! Any OpenAI-compatible API or Grok Bot relay.",
+      "RELEASE : ChillZ Adventure Player v1.1.0  *** BETA ***",
+      "FILE    : ChillZ-Adventure-Player-v1.1.0.zip (22,750,712 bytes)",
+      "SHA-256 : c58229707b5eb301aa49ff415090fcbfd1ce31c8ac8897c24c060cea4131aaf2",
+      "FRESH!  : Game-first CRT layout + half-screen stacked chat!",
+      "          Online LED, plus Back to Game & Close Game buttons.",
+      "AI BUDDY: First-run wizard: \"Connect your AI buddy\"",
+      "          Grok API key (default) | local Ollama / LM Studio",
+      "          Grok Bot relay, or play SOLO -- your choice, caller!",
+      "GAMES   : BYO games! Auto-detects Steam & GOG; free ScummVM starters.",
       "LICENSE : MIT. Use games you legally own. [D] opens the download page."
     ]
   }
@@ -2565,16 +2567,16 @@ BBSClient.prototype.showWarezNfo = function(idx) {
   for (var i = 0; i < w.banner.length; i++) {
     t.put(4, 4 + i, padR(w.banner[i], 70), i === 0 ? 14 : i < 3 ? 11 : 13, 0, false, true);
   }
-  t.put(3, 10, "─".repeat(74), 5, 0, false, true);
+  t.put(3, w.notes.length > 8 ? 9 : 10, "─".repeat(74), 5, 0, false, true);
   var nStep = w.notes.length > 5 ? 1 : 1;
   for (var j = 0; j < w.notes.length; j++) {
     var ncol = j === 1 ? 10 : 15;
     if (/BETA/.test(w.notes[j])) ncol = 14;
     if (/^SHA-256/.test(w.notes[j])) ncol = 10;
-    t.put(4, 11 + j * nStep, padR(w.notes[j], 74), ncol, 0, false, true);
+    t.put(4, (w.notes.length > 8 ? 10 : 11) + j * nStep, padR(w.notes[j], 74), ncol, 0, false, true);
   }
   if (w.notes.length <= 5) t.put(4, 17, "URL: " + padR(w.url, 67), 11, 0, false, true);
-  else t.put(4, 19, "URL: " + padR(w.url, 67), 11, 0, false, true);
+  else t.put(4, w.notes.length > 8 ? 20 : 19, "URL: " + padR(w.url, 67), 11, 0, false, true);
   if (w.notes.length <= 5) t.put(4, 19, "100% LEGAL FREEWARE / OPEN SOURCE ONLY — NO PIRATED SOFTWARE", 14, 0, false, true);
   t.put(4, 21, w.featured ? "[D] ZMODEM Download (opens the download page in a new tab)   [Q] Back" : "[D] ZMODEM Download (opens official link in new tab)   [Q] Back", 10, 0, false, true);
   this.drawStatusBar();
