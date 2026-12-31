@@ -13464,6 +13464,16 @@ function updatePixelPureOverlay(){
   var camDir=Yn.position.clone().sub(scrC).normalize();
   var facing=nrm.dot(camDir);
   if(facing<0.996){ovEl.style.opacity="0";ovMode="in-scene (angled)";return;}
+  // Connected: the flat pixel-pure overlay only belongs on the face-on connected close-up.
+  // Any orbit / zoom / focus away from that pose hides it so only the live 3D screen texture shows.
+  if(bbsClient&&bbsClient.connected){
+    var cu=computeBbsCloseUp();
+    if(cu){
+      var tol=Math.max(0.002,cu.dist*0.01);
+      var off=Yn.position.distanceTo(cu.pos)>tol||Kn.target.distanceTo(cu.target)>tol||Math.abs(Yn.fov-cu.fov)>0.05;
+      if(off){ovEl.style.opacity="0";ovMode="in-scene (moved while connected)";return;}
+    }
+  }
   var s=curState.screen;
   var u0=s.dx/s.W,u1=(s.dx+s.aw)/s.W,v0=s.dy/s.H,v1=(s.dy+s.ah)/s.H;
   var x0=bb.min.x+(bb.max.x-bb.min.x)*u0,x1=bb.min.x+(bb.max.x-bb.min.x)*u1;
@@ -13507,6 +13517,8 @@ function updatePixelPureOverlay(){
   var srcW=640*k,srcH=400*k;
   if(ovEl.width!==srcW||ovEl.height!==srcH){ovEl.width=srcW;ovEl.height=srcH;ovKey="";}
   var cssW=srcW/dpr,cssH=srcH/dpr;
+  // If the integer overlay cannot match the projected screen size (e.g. phone DPR where the close-up is below 1x CSS but >=1x device px), hide it so only the 3D screen shows.
+  if(Math.abs(pw-cssW)>1.5||Math.abs(ph-cssH)>1.5){ovEl.style.opacity="0";ovMode="in-scene (size mismatch)";return;}
   var cx=(proj[0].x+proj[1].x+proj[2].x+proj[3].x)/4;
   var cy=(proj[0].y+proj[1].y+proj[2].y+proj[3].y)/4;
   var left=Math.round((cx-cssW/2)*dpr)/dpr;
