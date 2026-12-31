@@ -1,6 +1,54 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+(function(){
+  var CDN_RE = /^https:\/\/cdn\.jsdelivr\.net\/gh\/TheLSDHotel\/d0se-holders@([^\/]+)\//;
+  function alt(u){
+    u = String(u || "");
+    var m = CDN_RE.exec(u);
+    if (!m && window.DM_TEASER_BASE) { try { u = new URL(u, document.baseURI).href; m = CDN_RE.exec(u); } catch (e) {} }
+    return m ? "https://raw.githubusercontent.com/TheLSDHotel/d0se-holders/" + m[1] + "/" + u.slice(m[0].length) : null;
+  }
+  window.DM_RAW_FALLBACK = alt;
+  var nf = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    var url = (typeof input === "string") ? input : (input && input.url) || String(input);
+    return nf(input, init).then(function(r){
+      if (r.ok) return r;
+      var a = alt(new URL(url, document.baseURI).href);
+      return a ? nf(a, init).catch(function(){ return r; }) : r;
+    }, function(err){
+      var a = alt(new URL(url, document.baseURI).href);
+      if (a) return nf(a, init);
+      throw err;
+    });
+  };
+  // ANSI frames are loaded with detached `new Image()`, whose error events never reach document,
+  // so hook the src setter on HTMLImageElement and listen on the element itself.
+  function retryImg(el){
+    if (!el || el.__dmFallback) return;
+    var a = alt(el.src);
+    if (a) { el.__dmFallback = true; el.src = a; }
+  }
+  try {
+    var sd = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+    Object.defineProperty(HTMLImageElement.prototype, "src", {
+      configurable: true, enumerable: sd.enumerable,
+      get: function(){ return sd.get.call(this); },
+      set: function(v){
+        if (!this.__dmHook) { this.__dmHook = true; this.addEventListener("error", function(){ retryImg(this); }); }
+        sd.set.call(this, v);
+      }
+    });
+  } catch (e) {}
+  document.addEventListener("error", function(ev){
+    var el = ev.target;
+    if (!el || el.tagName !== "IMG") return;
+    retryImg(el);
+  }, true);
+})();
+</script>
 <script>window.DM_TEASER=true;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12288,7 +12336,7 @@ var ASSETS_BASE=(function(){
     var p=new URLSearchParams(location.search).get("assets");
     if(p)return p.replace(/\/+$/,"");
   }catch(e){}
-  return window.DM_TEASER_BASE || "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v1/dream-machine-teaser";
+  return window.DM_TEASER_BASE || "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v2/dream-machine-teaser";
 })();
 
 function b64ToBytes(b64){
@@ -12831,8 +12879,9 @@ function computeBbsCloseUp(){
   var activeW=sb.x*(scr.aw/scr.W),activeH=sb.y*(scr.ah/scr.H);
   var vw=Jt.clientWidth||window.innerWidth||1280,vh=Jt.clientHeight||window.innerHeight||720;
   var maxH=vh*0.86,maxW=vw*0.90;
-  var k=Math.min(Math.floor(maxH/400),Math.floor(maxW/640));
-  var targetProjH=k>=1?(400*k):Math.min(maxH,maxW*(400/640));
+  var dprB=window.devicePixelRatio||1;
+  var k=Math.floor(Math.min(maxH*dprB/400,maxW*dprB/640)); // integer device pixels per ANSI pixel
+  var targetProjH=k>=1?(400*k/dprB):Math.min(maxH,maxW*(400/640));
   var fov=32,tanV=Math.tan((fov*Math.PI/180)/2);
   var visH=activeH*(vh/targetProjH);
   var dist=visH/(2*tanV);
@@ -15189,16 +15238,18 @@ window.__crt={
     var stH=strip.style.display!=="none"?(strip.offsetHeight||0):0;
     var botLimit=visBot-stH-6;
     var availH=Math.max(80,botLimit-topPad);
-    var availW=vw*0.98;
-    var k=Math.min(Math.floor(availH/400),Math.floor(availW/640));
+    // Leave room for the bezel: the CRT screen may take at most 90% of the width / 92% of the band.
+    var availW=vw*0.90;
+    availH=availH*0.92;
+    // Largest integer device-pixel scale of 640x400 that fits, so the pixel-pure overlay
+    // (which draws at floor(projected*dpr/640) device px per ANSI px) lands exactly on the 3D screen.
+    var dpr=window.devicePixelRatio||1;
+    var k=Math.floor(Math.min(availH*dpr/400,availW*dpr/640)+1e-6);
     var targetProjH,scale;
-    if(k>=1){targetProjH=400*k;scale=k;}
+    if(k>=1){targetProjH=400*k/dpr;scale=k/dpr;}
     else{
-      // below 1x: snap to whole device pixels per terminal pixel when that still fits, else fit
-      var dpr=Math.min(window.devicePixelRatio||1,3);
       var fit=Math.min(availH/400,availW/640);
-      var snapped=Math.floor(fit*dpr)/dpr;
-      scale=snapped>=0.5?snapped:fit;
+      scale=fit;
       targetProjH=400*scale;
     }
     var fov=32,tanV=Math.tan((fov*Math.PI/180)/2);

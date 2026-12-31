@@ -7,7 +7,7 @@
  *
  * Usage:
  *   <div id="dream-machine-teaser"></div>
- *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v1/dream-machine-teaser/loader.js" defer><\/script>
+ *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v2/dream-machine-teaser/loader.js" defer><\/script>
  *
  * Optional attributes on the container:
  *   data-target="#id"   mount into another element
@@ -37,7 +37,6 @@
     var iframe = document.createElement("iframe");
     iframe.title = "Dream Machine BBS teaser: interactive 3D CRT rig";
     iframe.setAttribute("allow", "fullscreen; autoplay");
-    iframe.setAttribute("allowfullscreen", "");
     iframe.setAttribute("loading", "eager");
     iframe.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#07040a;opacity:0;transition:opacity .25s ease;";
     var handle = { iframe: iframe, base: base, ready: false };
@@ -61,8 +60,16 @@
       try { container.dispatchEvent(new CustomEvent("dm-teaser-state", { detail: d })); } catch (e) {}
     });
 
-    fetch(base + "/dream-machine-teaser.html", { mode: "cors", credentials: "omit" })
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+    function getHtml(url) {
+      return fetch(url, { mode: "cors", credentials: "omit" }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      });
+    }
+    var htmlUrl = base + "/dream-machine-teaser.html";
+    var rawUrl = htmlUrl.replace(/^https:\/\/cdn\.jsdelivr\.net\/gh\/TheLSDHotel\/d0se-holders@([^\/]+)\//, "https://raw.githubusercontent.com/TheLSDHotel/d0se-holders/$1/");
+    getHtml(htmlUrl)
+      .catch(function () { return rawUrl !== htmlUrl ? getHtml(rawUrl) : Promise.reject(new Error("load failed")); })
       .then(function (html) {
         var baseTag = '<base href="' + base + '/">';
         var baseScript = '<script>window.DM_TEASER_BASE=' + JSON.stringify(base) + ';</' + 'script>';
