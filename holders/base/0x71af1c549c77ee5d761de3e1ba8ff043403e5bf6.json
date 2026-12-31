@@ -2,7 +2,7 @@
  "slug": "d0se",
  "chain": "base",
  "contract": "0x71af1c549c77ee5d761de3e1ba8ff043403e5bf6",
- "updated": "2026-12-28T17:05:40Z",
+ "updated": "2026-12-31T18:04:58Z",
  "tokens": {
   "1": [
    {
@@ -426,10 +426,6 @@
     "bal": 1
    },
    {
-    "name": "BRBNFT_",
-    "bal": 1
-   },
-   {
     "name": "ChrisRg28",
     "bal": 1
    },
@@ -511,6 +507,10 @@
    },
    {
     "name": "Morvixity",
+    "bal": 1
+   },
+   {
+    "name": "msangexo",
     "bal": 1
    },
    {
@@ -6863,10 +6863,6 @@
    "bal": 1
   },
   {
-   "name": "BRBNFT_",
-   "bal": 1
-  },
-  {
    "name": "Brexit",
    "bal": 1
   },
@@ -7700,6 +7696,10 @@
   },
   {
    "name": "MrBlahk",
+   "bal": 1
+  },
+  {
+   "name": "msangexo",
    "bal": 1
   },
   {
