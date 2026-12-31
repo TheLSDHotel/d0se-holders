@@ -7,7 +7,7 @@
  *
  * Usage:
  *   <div id="dream-machine-teaser"></div>
- *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v4/dream-machine-teaser/loader.js" defer><\/script>
+ *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v5/dream-machine-teaser/loader.js" defer><\/script>
  *
  * Optional attributes on the container:
  *   data-target="#id"   mount into another element
@@ -53,6 +53,10 @@
       if (!d || d.source !== "bbs-crt") return;
       if (d.type === "bbs:ready" && !handle.ready) {
         handle.ready = true;
+        if (handle.queue && handle.iframe.contentWindow) {
+          handle.queue.forEach(function (m) { handle.iframe.contentWindow.postMessage(m, "*"); });
+          handle.queue = [];
+        }
         iframe.style.opacity = "1";
         if (loadingEl) loadingEl.remove();
         try { container.dispatchEvent(new CustomEvent("dm-teaser-ready", { detail: { seed: d.seed } })); } catch (e) {}
@@ -87,6 +91,32 @@
     if (h && h.iframe.contentWindow) h.iframe.contentWindow.postMessage({ type: "bbs:seed", seed: Math.floor(Math.random() * 999999999) + 1 }, "*");
   }
 
+  // v5: page API. show({seed}) puts that board's machine in the top preview (hangs up if connected),
+  // connect()/hangup() drive the preview's BBS client. Calls made before the preview is ready are queued.
+  function findContainer(c) {
+    if (c && c.nodeType === 1) return c;
+    if (typeof c === "string") return document.querySelector(c);
+    return document.getElementById("dream-machine-teaser") || document.querySelector("[data-dream-machine-teaser]");
+  }
+  function send(container, msg) {
+    var n = findContainer(container);
+    var h = n && n.__dmMounted;
+    if (!h) return false;
+    if (h.ready && h.iframe.contentWindow) h.iframe.contentWindow.postMessage(msg, "*");
+    else (h.queue = h.queue || []).push(msg);
+    return true;
+  }
+  function show(opts) {
+    opts = opts || {};
+    var seed = Number(opts.seed);
+    if (!isFinite(seed) || Math.floor(seed) !== seed || seed < 1 || seed > 4294967295) return false;
+    var ok = send(opts.container, { type: "bbs:seed", seed: seed });
+    if (opts.connect) send(opts.container, { type: "bbs:connect" });
+    return ok;
+  }
+  function connect(container) { return send(container, { type: "bbs:connect" }); }
+  function hangup(container) { return send(container, { type: "bbs:hangup" }); }
+
   function autoMount() {
     var nodes = document.querySelectorAll("#dream-machine-teaser, [data-dream-machine-teaser]");
     for (var i = 0; i < nodes.length; i++) {
@@ -96,7 +126,7 @@
     }
   }
 
-  window.DreamMachineTeaser = { __loaded: true, mount: mount, reroll: reroll, base: defaultBase };
+  window.DreamMachineTeaser = { __loaded: true, mount: mount, reroll: reroll, show: show, connect: connect, hangup: hangup, base: defaultBase };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", autoMount);
   else autoMount();
 })();

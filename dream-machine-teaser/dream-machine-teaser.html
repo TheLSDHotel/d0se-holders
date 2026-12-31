@@ -3,8 +3,8 @@
 <head>
 <script>
 (function(){
-  var CDN = "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v4/";
-  var RAW = "https://raw.githubusercontent.com/TheLSDHotel/d0se-holders/dm-teaser-v4/";
+  var CDN = "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v5/";
+  var RAW = "https://raw.githubusercontent.com/TheLSDHotel/d0se-holders/dm-teaser-v5/";
   function alt(u){ u = String(u || ""); return u.indexOf(CDN) === 0 ? RAW + u.slice(CDN.length) : null; }
   window.DM_RAW_FALLBACK = alt;
   var nf = window.fetch.bind(window);
@@ -12438,7 +12438,7 @@ var ASSETS_BASE=(function(){
     var p=new URLSearchParams(location.search).get("assets");
     if(p)return p.replace(/\/+$/,"");
   }catch(e){}
-  return window.DM_TEASER_BASE || "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v4/dream-machine-teaser";
+  return window.DM_TEASER_BASE || "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v5/dream-machine-teaser";
 })();
 
 function b64ToBytes(b64){
