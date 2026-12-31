@@ -1,0 +1,95 @@
+/*!
+ * Dream Machine BBS teaser loader.
+ * jsDelivr serves .html as text/plain, so this script fetches the teaser HTML,
+ * gives it a <base> pointing at this folder on jsDelivr, and runs it inside an
+ * iframe via srcdoc. Models, ANSI frames and backgrounds then load lazily from
+ * jsDelivr (CORS enabled) only for the roll on screen.
+ *
+ * Usage:
+ *   <div id="dream-machine-teaser"></div>
+ *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v1/dream-machine-teaser/loader.js" defer><\/script>
+ *
+ * Optional attributes on the container:
+ *   data-target="#id"   mount into another element
+ *   data-base="https://..."  override the asset folder (testing)
+ */
+(function () {
+  "use strict";
+  if (window.DreamMachineTeaser && window.DreamMachineTeaser.__loaded) return;
+
+  var self = document.currentScript;
+  var scriptSrc = self && self.src ? self.src : "";
+  var defaultBase = scriptSrc ? scriptSrc.replace(/[?#].*$/, "").replace(/\/[^\/]*$/, "") : "";
+
+  function loadingMarkup() {
+    return '<div class="dm-teaser-loading" aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#07040a;color:#e2ff3d;font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;">LOADING DREAM MACHINE<span class="dm-dots"></span></div>';
+  }
+
+  function mount(container, opts) {
+    opts = opts || {};
+    if (!container) return null;
+    if (container.__dmMounted) return container.__dmMounted;
+    var base = (opts.base || container.getAttribute("data-base") || defaultBase).replace(/\/+$/, "");
+    if (getComputedStyle(container).position === "static") container.style.position = "relative";
+    container.insertAdjacentHTML("beforeend", loadingMarkup());
+    var loadingEl = container.querySelector(".dm-teaser-loading");
+
+    var iframe = document.createElement("iframe");
+    iframe.title = "Dream Machine BBS teaser: interactive 3D CRT rig";
+    iframe.setAttribute("allow", "fullscreen; autoplay");
+    iframe.setAttribute("allowfullscreen", "");
+    iframe.setAttribute("loading", "eager");
+    iframe.style.cssText = "position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#07040a;opacity:0;transition:opacity .25s ease;";
+    var handle = { iframe: iframe, base: base, ready: false };
+    container.__dmMounted = handle;
+
+    function fail(msg) {
+      if (loadingEl) loadingEl.textContent = "DREAM MACHINE BBS · COMING SOON";
+      try { container.dispatchEvent(new CustomEvent("dm-teaser-error", { detail: { message: String(msg) } })); } catch (e) {}
+    }
+
+    window.addEventListener("message", function (ev) {
+      if (ev.source !== iframe.contentWindow) return;
+      var d = ev.data;
+      if (!d || d.source !== "bbs-crt") return;
+      if (d.type === "bbs:ready" && !handle.ready) {
+        handle.ready = true;
+        iframe.style.opacity = "1";
+        if (loadingEl) loadingEl.remove();
+        try { container.dispatchEvent(new CustomEvent("dm-teaser-ready", { detail: { seed: d.seed } })); } catch (e) {}
+      }
+      try { container.dispatchEvent(new CustomEvent("dm-teaser-state", { detail: d })); } catch (e) {}
+    });
+
+    fetch(base + "/dream-machine-teaser.html", { mode: "cors", credentials: "omit" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then(function (html) {
+        var baseTag = '<base href="' + base + '/">';
+        var baseScript = '<script>window.DM_TEASER_BASE=' + JSON.stringify(base) + ';</' + 'script>';
+        if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + baseTag + baseScript; });
+        else html = baseTag + baseScript + html;
+        iframe.srcdoc = html;
+        container.appendChild(iframe);
+      })
+      .catch(fail);
+    return handle;
+  }
+
+  function reroll(container) {
+    var h = container && container.__dmMounted;
+    if (h && h.iframe.contentWindow) h.iframe.contentWindow.postMessage({ type: "bbs:seed", seed: Math.floor(Math.random() * 999999999) + 1 }, "*");
+  }
+
+  function autoMount() {
+    var nodes = document.querySelectorAll("#dream-machine-teaser, [data-dream-machine-teaser]");
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      var sel = n.getAttribute("data-target");
+      mount(sel ? document.querySelector(sel) || n : n);
+    }
+  }
+
+  window.DreamMachineTeaser = { __loaded: true, mount: mount, reroll: reroll, base: defaultBase };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", autoMount);
+  else autoMount();
+})();

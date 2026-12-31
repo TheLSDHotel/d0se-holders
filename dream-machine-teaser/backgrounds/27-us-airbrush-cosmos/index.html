@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Airbrush Cosmos</title>
+<meta name="bg-animated" content="1">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c" width="960" height="540"></canvas>
+<script>
+
+// ---- shared helpers (utilities only) ----
+const W = 960, H = 540;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('t');
+const LOOP = 16; window.LOOP = 16;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash2(x,y,s){let n=(Math.floor(x)*374761393 + Math.floor(y)*668265263 + ((s||0)|0)*1274126177)|0; n=Math.imul(n^(n>>>13),1274126177); n^=n>>>16; return (n>>>0)/4294967296;}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){v+=a*vnoise(x*f,y*f,(s||0)+i*17);n+=a;f*=2.02;a*=0.5;}return v/n;}
+function ridged(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){let r=1-Math.abs(vnoise(x*f,y*f,(s||0)+i*13)*2-1);v+=a*r*r;n+=a;f*=2.1;a*=0.5;}return v/n;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+function ramp(stops,t){t=clamp(t,0,1);for(let i=0;i<stops.length-1;i++){const [p0,c0]=stops[i],[p1,c1]=stops[i+1];if(t<=p1){return mix(hex(c0),hex(c1),(t-p0)/Math.max(1e-6,p1-p0));}}return hex(stops[stops.length-1][1]);}
+function vgrad(g,stops,y0,y1){const gr=g.createLinearGradient(0,y0,0,y1);for(const [p,c] of stops)gr.addColorStop(p,c);return gr;}
+// pixel buffer helper
+function PixBuf(w,h){this.w=w;this.h=h;this.cv=document.createElement('canvas');this.cv.width=w;this.cv.height=h;this.g=this.cv.getContext('2d');this.img=this.g.createImageData(w,h);this.d=this.img.data;}
+PixBuf.prototype.set=function(x,y,c){const i=(y*this.w+x)*4;this.d[i]=c[0];this.d[i+1]=c[1];this.d[i+2]=c[2];this.d[i+3]=255;};
+PixBuf.prototype.blit=function(g,dx,dy,dw,dh,smooth){this.g.putImageData(this.img,0,0);g.imageSmoothingEnabled=!!smooth;g.drawImage(this.cv,dx||0,dy||0,dw||W,dh||H);g.imageSmoothingEnabled=true;};
+
+
+
+// American 90s airbrush space art: nebula clouds, ringed gas giant at edge, moon, stars, spray grain
+function _drawStatic(t){
+  ctx.fillStyle='#03020c'; ctx.fillRect(0,0,W,H);
+  const pb=new PixBuf(320,180);
+  for(let y=0;y<180;y++) for(let x=0;x<320;x++){
+    const n=fbm(x*0.012, y*0.02, 6, 3);
+    const n2=fbm(x*0.02+5, y*0.03, 5, 8);
+    const band=Math.exp(-Math.pow((y-90 + (n-0.5)*120)*0.018,2));
+    let c=[3,2,12];
+    c=mix(c,[90,30,120], smooth(0.35,0.7,n)*band*0.9);
+    c=mix(c,[220,60,110], smooth(0.5,0.75,n2)*band*0.7);
+    c=mix(c,[60,120,220], smooth(0.55,0.8,n)* (1-band)*0.5);
+    c=mix(c,[255,200,160], smooth(0.62,0.8,n*n2*2)*band*0.6);
+    pb.set(x,y,c);
+  }
+  pb.blit(ctx,0,0,W,H,true);
+  for(let i=0;i<300;i++){ const x=hash2(i,1,5)*W, y=hash2(i,2,5)*H; const s=hash2(i,3,5); ctx.fillStyle='rgba(255,255,255,'+(0.3+s*0.7)+')'; ctx.beginPath(); ctx.arc(x,y,s>0.9?1.8:0.9,0,7); ctx.fill(); }
+  // gas giant left edge
+  const cx=110, cy=400, R=150;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.clip();
+  for(let y=cy-R;y<cy+R;y++){
+    const u=(y-cy+R)/(2*R);
+    const band=Math.sin(u*40 + fbm(u*3, 1, 3, 2)*4)*0.5+0.5;
+    ctx.fillStyle=rgb(mix([180,120,70],[250,220,170],band)); ctx.fillRect(cx-R,y,2*R,1.2);
+  }
+  const sh=ctx.createRadialGradient(cx-50,cy-60,R*0.2,cx,cy,R*1.05); sh.addColorStop(0,'rgba(255,255,255,0.15)'); sh.addColorStop(0.6,'rgba(0,0,0,0)'); sh.addColorStop(1,'rgba(0,0,0,0.85)');
+  ctx.fillStyle=sh; ctx.fillRect(cx-R,cy-R,2*R,2*R);
+  ctx.restore();
+  // small moon top right
+  const mx=820,my=110,mr=48;
+  const mg=ctx.createRadialGradient(mx-15,my-15,5,mx,my,mr); mg.addColorStop(0,'#f0f0ea'); mg.addColorStop(0.7,'#a0a0a8'); mg.addColorStop(1,'#404048');
+  ctx.fillStyle=mg; ctx.beginPath(); ctx.arc(mx,my,mr,0,7); ctx.fill();
+  for(let i=0;i<9;i++){ const a=hash2(i,1,7)*6.28, d=hash2(i,2,7)*mr*0.7; ctx.fillStyle='rgba(80,80,90,0.35)'; ctx.beginPath(); ctx.arc(mx+Math.cos(a)*d,my+Math.sin(a)*d,3+hash2(i,3,7)*7,0,7); ctx.fill(); }
+  // grain
+  const img=ctx.getImageData(0,0,W,H); const d=img.data;
+  for(let i=0;i<d.length;i+=4){ const n=(hash2(i,3,1)-0.5)*12; d[i]+=n; d[i+1]+=n; d[i+2]+=n; }
+  ctx.putImageData(img,0,0);
+}
+
+
+
+let _base=null;
+const _twink=[]; { const r=mulberry32(2727); for(let i=0;i<75;i++){ const x=r()*W, y=r()*H; if(Math.hypot(x-110,y-400)<155 || Math.hypot(x-820,y-110)<52) continue; _twink.push({x,y,s:1.0+r()*1.8,p:r()*6.283,f:1+Math.floor(r()*2),col:r()>0.7?'255,225,185':r()>0.35?'255,255,255':'185,225,255'}); } }
+function _initBase(){ _base=document.createElement('canvas'); _base.width=W; _base.height=H; _drawStatic(0); _base.getContext('2d').drawImage(cv,0,0); }
+function draw(t){
+  if(!_base) _initBase();
+  ctx.drawImage(_base,0,0);
+  const ph=((t%LOOP)+LOOP)%LOOP/LOOP, TAU=Math.PI*2;
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  // slow nebula glow breathing along central band
+  const b1=0.5+0.5*Math.sin(ph*TAU), b2=0.5+0.5*Math.sin(ph*TAU+2.4);
+  const n1=ctx.createRadialGradient(460,265,20,460,265,290);
+  n1.addColorStop(0,'rgba(220,75,130,'+(0.03+b1*0.07).toFixed(3)+')'); n1.addColorStop(1,'rgba(90,30,120,0)');
+  ctx.fillStyle=n1; ctx.beginPath(); ctx.arc(460,265,290,0,TAU); ctx.fill();
+  const n2=ctx.createRadialGradient(640,210,15,640,210,220);
+  n2.addColorStop(0,'rgba(80,140,240,'+(0.02+b2*0.06).toFixed(3)+')'); n2.addColorStop(1,'rgba(60,120,220,0)');
+  ctx.fillStyle=n2; ctx.beginPath(); ctx.arc(640,210,220,0,TAU); ctx.fill();
+  // subtle atmospheric rim shimmer on gas giant
+  const rg=ctx.createRadialGradient(65,345,40,110,400,155);
+  rg.addColorStop(0,'rgba(255,230,180,0)'); rg.addColorStop(0.88,'rgba(255,220,170,'+(0.03+b1*0.06).toFixed(3)+')'); rg.addColorStop(1,'rgba(255,220,170,0)');
+  ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(110,400,155,0,TAU); ctx.fill();
+  // twinkling stars
+  for(const s of _twink){
+    const w=Math.pow(0.5+0.5*Math.sin(ph*TAU*s.f+s.p), 3);
+    ctx.fillStyle='rgba('+s.col+','+(w*0.55).toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.s*(0.6+w*0.7),0,TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+(function(){
+  const start=performance.now();
+  function tick(now){
+    let t = FIXED ? parseFloat(Q.get('t'))||0 : (now-start)/1000;
+    if (FIXED && Q.has('phase')) t = (parseFloat(Q.get('phase'))||0)*LOOP;
+    try{ draw(t); }catch(e){ console.error(e); }
+    if(!FIXED && true) requestAnimationFrame(tick);
+  }
+  if (FIXED) tick(0); else requestAnimationFrame(tick);
+  window.__draw = draw;
+})();
+</script></body></html>

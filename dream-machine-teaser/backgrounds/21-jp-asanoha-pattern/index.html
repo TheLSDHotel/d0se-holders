@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Asanoha Gold Lattice</title>
+<meta name="bg-animated" content="1">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c" width="960" height="540"></canvas>
+<script>
+
+// ---- shared helpers (utilities only) ----
+const W = 960, H = 540;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('t');
+const LOOP = window.LOOP || 12;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash2(x,y,s){let n=(Math.floor(x)*374761393 + Math.floor(y)*668265263 + ((s||0)|0)*1274126177)|0; n=Math.imul(n^(n>>>13),1274126177); n^=n>>>16; return (n>>>0)/4294967296;}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){v+=a*vnoise(x*f,y*f,(s||0)+i*17);n+=a;f*=2.02;a*=0.5;}return v/n;}
+function ridged(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){let r=1-Math.abs(vnoise(x*f,y*f,(s||0)+i*13)*2-1);v+=a*r*r;n+=a;f*=2.1;a*=0.5;}return v/n;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+function ramp(stops,t){t=clamp(t,0,1);for(let i=0;i<stops.length-1;i++){const [p0,c0]=stops[i],[p1,c1]=stops[i+1];if(t<=p1){return mix(hex(c0),hex(c1),(t-p0)/Math.max(1e-6,p1-p0));}}return hex(stops[stops.length-1][1]);}
+function vgrad(g,stops,y0,y1){const gr=g.createLinearGradient(0,y0,0,y1);for(const [p,c] of stops)gr.addColorStop(p,c);return gr;}
+// pixel buffer helper
+function PixBuf(w,h){this.w=w;this.h=h;this.cv=document.createElement('canvas');this.cv.width=w;this.cv.height=h;this.g=this.cv.getContext('2d');this.img=this.g.createImageData(w,h);this.d=this.img.data;}
+PixBuf.prototype.set=function(x,y,c){const i=(y*this.w+x)*4;this.d[i]=c[0];this.d[i+1]=c[1];this.d[i+2]=c[2];this.d[i+3]=255;};
+PixBuf.prototype.blit=function(g,dx,dy,dw,dh,smooth){this.g.putImageData(this.img,0,0);g.imageSmoothingEnabled=!!smooth;g.drawImage(this.cv,dx||0,dy||0,dw||W,dh||H);g.imageSmoothingEnabled=true;};
+
+window.LOOP = 24;
+// Asanoha (hemp leaf) geometric lattice, indigo and gold, slow shimmer passing across
+const _s=40, _dx=_s*Math.sqrt(3), _dy=_s*1.5;
+const _TILE=84, _HALF=42, _LEVELS=64;
+let _hexSheet=null, _vig=null, _hexes=null;
+function _init21(){
+  _hexSheet=document.createElement('canvas');
+  _hexSheet.width=(_LEVELS+1)*_TILE; _hexSheet.height=_TILE;
+  const g=_hexSheet.getContext('2d');
+  const pts=[];
+  for(let k=0;k<6;k++){ const a=Math.PI/6 + k*Math.PI/3; pts.push([Math.cos(a)*_s, Math.sin(a)*_s]); }
+  for(let lv=0;lv<=_LEVELS;lv++){
+    const wv=lv/_LEVELS;
+    const cx=lv*_TILE+_HALF, cy=_HALF;
+    for(let k=0;k<6;k++){
+      const p1=pts[k], p2=pts[(k+1)%6];
+      g.beginPath(); g.moveTo(cx,cy); g.lineTo(cx+p1[0],cy+p1[1]); g.lineTo(cx+p2[0],cy+p2[1]); g.closePath();
+      const base = k%2 ? [22,34,78] : [30,46,100];
+      const gold=[150,120,60];
+      g.fillStyle=rgb(mix(base, gold, wv*0.35*(k%3===0?1:0.4)));
+      g.fill();
+    }
+    g.strokeStyle='rgba(214,180,100,'+(0.45+wv*0.4)+')'; g.lineWidth=1.2;
+    g.beginPath(); for(let k=0;k<6;k++){ if(k===0) g.moveTo(cx+pts[k][0],cy+pts[k][1]); else g.lineTo(cx+pts[k][0],cy+pts[k][1]); } g.closePath(); g.stroke();
+    g.beginPath();
+    for(let k=0;k<6;k++){ g.moveTo(cx,cy); g.lineTo(cx+pts[k][0],cy+pts[k][1]); }
+    for(let k=0;k<6;k++){ g.moveTo(cx+pts[k][0],cy+pts[k][1]); g.lineTo(cx, cy); }
+    g.stroke();
+    g.beginPath();
+    for(let k=0;k<6;k++){
+      const mx=(pts[k][0]+pts[(k+1)%6][0])*0.5, my=(pts[k][1]+pts[(k+1)%6][1])*0.5;
+      g.moveTo(cx+mx,cy+my); g.lineTo(cx+pts[(k+1)%6][0],cy+pts[(k+1)%6][1]);
+      g.moveTo(cx+mx,cy+my); g.lineTo(cx+pts[k][0],cy+pts[k][1]);
+    }
+    g.strokeStyle='rgba(214,180,100,'+(0.25+wv*0.3)+')'; g.stroke();
+  }
+  _vig=document.createElement('canvas'); _vig.width=W; _vig.height=H;
+  const vg=_vig.getContext('2d');
+  const v=vg.createRadialGradient(W/2,H/2,100,W/2,H/2,520); v.addColorStop(0,'rgba(8,10,28,0.5)'); v.addColorStop(1,'rgba(8,10,28,0)');
+  vg.fillStyle=v; vg.fillRect(0,0,W,H);
+  _hexes=[];
+  for(let row=-1; row<H/_dy+1; row++){
+    for(let col=-1; col<W/_dx+1; col++){
+      const cx=col*_dx + (row%2? _dx/2:0), cy=row*_dy;
+      _hexes.push({ x: cx-_HALF, y: cy-_HALF, phase: (cx/W + cy/H)*Math.PI*2 });
+    }
+  }
+}
+function draw(t){
+  if(!_hexSheet) _init21();
+  ctx.fillStyle='#101a3c'; ctx.fillRect(0,0,W,H);
+  const ph2=(t/LOOP)*Math.PI*2;
+  for(let i=0;i<_hexes.length;i++){
+    const h=_hexes[i];
+    const wv=0.5+0.5*Math.sin(h.phase - ph2);
+    const lv=(wv*_LEVELS + 0.5)|0;
+    ctx.drawImage(_hexSheet, lv*_TILE, 0, _TILE, _TILE, h.x, h.y, _TILE, _TILE);
+  }
+  ctx.drawImage(_vig, 0, 0);
+}
+
+(function(){
+  const start=performance.now();
+  function tick(now){
+    let t = FIXED ? parseFloat(Q.get('t'))||0 : (now-start)/1000;
+    if (FIXED && Q.has('phase')) t = (parseFloat(Q.get('phase'))||0)*LOOP;
+    try{ draw(t); }catch(e){ console.error(e); }
+    if(!FIXED && true) requestAnimationFrame(tick);
+  }
+  if (FIXED) tick(0); else requestAnimationFrame(tick);
+  window.__draw = draw;
+})();
+</script></body></html>

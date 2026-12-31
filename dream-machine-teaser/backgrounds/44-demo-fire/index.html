@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Demo Fire</title>
+<meta name="bg-animated" content="1">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c" width="960" height="540"></canvas>
+<script>
+const W = 960, H = 540;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('t');
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash2(x,y,s){let n=(Math.floor(x)*374761393 + Math.floor(y)*668265263 + ((s||0)|0)*1274126177)|0; n=Math.imul(n^(n>>>13),1274126177); n^=n>>>16; return (n>>>0)/4294967296;}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){v+=a*vnoise(x*f,y*f,(s||0)+i*17);n+=a;f*=2.02;a*=0.5;}return v/n;}
+function ridged(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){let r=1-Math.abs(vnoise(x*f,y*f,(s||0)+i*13)*2-1);v+=a*r*r;n+=a;f*=2.1;a*=0.5;}return v/n;}
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+function ramp(stops,t){t=clamp(t,0,1);for(let i=0;i<stops.length-1;i++){const [p0,c0]=stops[i],[p1,c1]=stops[i+1];if(t<=p1){return mix(hex(c0),hex(c1),(t-p0)/Math.max(1e-6,p1-p0));}}return hex(stops[stops.length-1][1]);}
+function PixBuf(w,h){this.w=w;this.h=h;this.cv=document.createElement('canvas');this.cv.width=w;this.cv.height=h;this.g=this.cv.getContext('2d');this.img=this.g.createImageData(w,h);this.d=this.img.data;this.u32=new Uint32Array(this.d.buffer);}
+PixBuf.prototype.blit=function(g,dx,dy,dw,dh,sm){this.g.putImageData(this.img,0,0);g.imageSmoothingEnabled=!!sm;g.drawImage(this.cv,dx||0,dy||0,dw||W,dh||H);g.imageSmoothingEnabled=true;};
+
+window.LOOP = 6;
+const PW=320, PH=180;
+const pb=new PixBuf(PW,PH);
+const u32=pb.u32;
+const LUT_N=1024;
+const fireR=new Uint8Array(LUT_N), fireG=new Uint8Array(LUT_N), fireB=new Uint8Array(LUT_N);
+const fire32=new Uint32Array(LUT_N);
+const fStops=[[0,'#050208'],[0.2,'#2a0410'],[0.4,'#8a1208'],[0.6,'#e04a08'],[0.78,'#ff9a18'],[0.92,'#ffd860'],[1,'#fff8d0']];
+for(let i=0;i<LUT_N;i++){
+  const c=ramp(fStops,i/(LUT_N-1));
+  fireR[i]=c[0]|0; fireG[i]=c[1]|0; fireB[i]=c[2]|0;
+  fire32[i]=0xFF000000|((c[2]|0)<<16)|((c[1]|0)<<8)|(c[0]|0);
+}
+const edgeArr=new Float32Array(PW);
+for(let x=0;x<PW;x++) edgeArr[x]=0.75+smooth(0.45,1.0,Math.abs(x-PW*0.5)/(PW*0.5))*0.55;
+const fbArr=new Float32Array(PH), smkMul=new Float32Array(PH);
+for(let y=0;y<PH;y++){ const fb=(PH-y)/PH; fbArr[y]=1-fb*1.15; smkMul[y]=0.5*(1-fb*0.3); }
+
+// Precompute vertical scroll noise strips (240 rows for flick, 214 rows for smoke)
+const FROWS=240, SROWS=214;
+const flickTab=new Float32Array(PW*FROWS);
+const smokeTab=new Float32Array(PW*SROWS);
+let _tabsReady=false;
+function _initTabs(){
+  _tabsReady=true;
+  for(let y=0;y<FROWS;y++){
+    const yn=y*0.05, row=y*PW;
+    for(let x=0;x<PW;x++){
+      const xn=x*0.035;
+      flickTab[row+x]=(fbm(xn, yn, 5, 2)*0.7 + fbm(xn+50, yn+20, 4, 7)*0.3 - 0.5)*0.9;
+    }
+  }
+  for(let y=0;y<SROWS;y++){
+    const yn=y*0.03, row=y*PW;
+    for(let x=0;x<PW;x++){
+      smokeTab[row+x]=fbm(x*0.02, yn, 4, 9);
+    }
+  }
+}
+function draw(t){
+  if(!_tabsReady) _initTabs();
+  const p=((t/window.LOOP)%1+1)%1;
+  // Smooth loop wrap over the final 15% of the cycle, exact for p in [0, 0.85]
+  const blend = p>0.85 ? smooth(0.85, 1.0, p) : 0;
+  const yf = p*60; const yi = yf|0; const yfr = yf - yi;
+  const sf = p*33.3333; const si = sf|0; const sfr = sf - si;
+  let idx=0;
+  for(let y=0;y<PH;y++){
+    const fbv=fbArr[y], smv=smkMul[y];
+    const r0=(y+yi)*PW, r1=r0+PW;
+    const rb0=y*PW;
+    const sr0=(y+si)*PW, sr1=sr0+PW;
+    for(let x=0;x<PW;x++){
+      let fl = flickTab[r0+x]*(1-yfr) + flickTab[r1+x]*yfr;
+      if(blend>0){
+        const fl0 = flickTab[rb0+x];
+        fl = fl*(1-blend) + fl0*blend;
+      }
+      let heat = fbv*edgeArr[x] + fl;
+      if(heat<0) heat=0; else if(heat>1) heat=1;
+      const li = (heat*(LUT_N-1))|0;
+      if(heat<0.15){
+        let s = smokeTab[sr0+x]*(1-sfr) + smokeTab[sr1+x]*sfr;
+        if(blend>0) s = s*(1-blend) + smokeTab[rb0+x]*blend;
+        const a=s*smv;
+        const r=fireR[li]+(40-fireR[li])*a;
+        const g=fireG[li]+(30-fireG[li])*a;
+        const b=fireB[li]+(40-fireB[li])*a;
+        u32[idx++]=0xFF000000|((b|0)<<16)|((g|0)<<8)|(r|0);
+      } else {
+        u32[idx++]=fire32[li];
+      }
+    }
+  }
+  pb.blit(ctx,0,0,W,H,true);
+}
+
+(function(){
+  const start=performance.now();
+  function tick(now){
+    let t = FIXED ? parseFloat(Q.get('t'))||0 : (now-start)/1000;
+    if (FIXED && Q.has('phase')) t = (parseFloat(Q.get('phase'))||0)*window.LOOP;
+    try{ draw(t); }catch(e){ console.error(e); }
+    if(!FIXED) requestAnimationFrame(tick);
+  }
+  if (FIXED) tick(0); else requestAnimationFrame(tick);
+  window.__draw = draw;
+})();
+</script></body></html>

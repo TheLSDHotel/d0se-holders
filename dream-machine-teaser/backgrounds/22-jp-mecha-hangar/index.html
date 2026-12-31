@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mecha Hangar</title>
+<meta name="bg-animated" content="1">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c" width="960" height="540"></canvas>
+<script>
+
+// ---- shared helpers (utilities only) ----
+const W = 960, H = 540;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('t');
+const LOOP = 12; window.LOOP = 12;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash2(x,y,s){let n=(Math.floor(x)*374761393 + Math.floor(y)*668265263 + ((s||0)|0)*1274126177)|0; n=Math.imul(n^(n>>>13),1274126177); n^=n>>>16; return (n>>>0)/4294967296;}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){v+=a*vnoise(x*f,y*f,(s||0)+i*17);n+=a;f*=2.02;a*=0.5;}return v/n;}
+function ridged(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){let r=1-Math.abs(vnoise(x*f,y*f,(s||0)+i*13)*2-1);v+=a*r*r;n+=a;f*=2.1;a*=0.5;}return v/n;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+function ramp(stops,t){t=clamp(t,0,1);for(let i=0;i<stops.length-1;i++){const [p0,c0]=stops[i],[p1,c1]=stops[i+1];if(t<=p1){return mix(hex(c0),hex(c1),(t-p0)/Math.max(1e-6,p1-p0));}}return hex(stops[stops.length-1][1]);}
+function vgrad(g,stops,y0,y1){const gr=g.createLinearGradient(0,y0,0,y1);for(const [p,c] of stops)gr.addColorStop(p,c);return gr;}
+// pixel buffer helper
+function PixBuf(w,h){this.w=w;this.h=h;this.cv=document.createElement('canvas');this.cv.width=w;this.cv.height=h;this.g=this.cv.getContext('2d');this.img=this.g.createImageData(w,h);this.d=this.img.data;}
+PixBuf.prototype.set=function(x,y,c){const i=(y*this.w+x)*4;this.d[i]=c[0];this.d[i+1]=c[1];this.d[i+2]=c[2];this.d[i+3]=255;};
+PixBuf.prototype.blit=function(g,dx,dy,dw,dh,smooth){this.g.putImageData(this.img,0,0);g.imageSmoothingEnabled=!!smooth;g.drawImage(this.cv,dx||0,dy||0,dw||W,dh||H);g.imageSmoothingEnabled=true;};
+
+
+
+// Mecha hangar interior: ribbed ceiling, catwalks, orange work lights, gantries at the sides, floor perspective
+function _drawStatic(t){
+  // back wall
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1a1e26'); g.addColorStop(0.6,'#2a3038'); g.addColorStop(1,'#14171c');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const vx=W/2, vy=250;
+  // floor
+  ctx.beginPath(); ctx.moveTo(0,H); ctx.lineTo(200,330); ctx.lineTo(760,330); ctx.lineTo(W,H); ctx.closePath();
+  const fg=ctx.createLinearGradient(0,330,0,H); fg.addColorStop(0,'#3a3f46'); fg.addColorStop(1,'#22262b'); ctx.fillStyle=fg; ctx.fill();
+  // floor lines converging
+  ctx.strokeStyle='rgba(230,190,60,0.55)'; ctx.lineWidth=3;
+  for(const x of [120, 840]){ ctx.beginPath(); ctx.moveTo(x,H); ctx.lineTo(vx + (x-vx)*0.25, 335); ctx.stroke(); }
+  ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1;
+  for(let i=-8;i<=8;i++){ ctx.beginPath(); ctx.moveTo(vx+i*140, H); ctx.lineTo(vx+i*30, 330); ctx.stroke(); }
+  for(let i=0;i<8;i++){ const y=330+Math.pow(i/8,1.6)*210; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  // hazard stripes at floor edges
+  for(let side=0; side<2; side++){
+    for(let i=0;i<14;i++){
+      const u=i/14; const y=340+u*200; const x = side? lerp(760, W, u) : lerp(200, 0, u);
+      ctx.fillStyle= i%2? '#d8a820':'#1a1a1a';
+      ctx.save(); ctx.translate(x,y); ctx.rotate(side? -0.35: 0.35); ctx.fillRect(-30,0,60,10+u*10); ctx.restore();
+    }
+  }
+  // back wall panels and big door
+  ctx.fillStyle='#20252c'; ctx.fillRect(220,60,520,270);
+  ctx.strokeStyle='#3a424c'; ctx.lineWidth=2;
+  for(let x=220;x<=740;x+=52){ ctx.beginPath(); ctx.moveTo(x,60); ctx.lineTo(x,330); ctx.stroke(); }
+  ctx.fillStyle='#2c333c'; ctx.fillRect(360,120,240,210);
+  ctx.strokeStyle='#4a5460'; ctx.strokeRect(360,120,240,210);
+  ctx.beginPath(); ctx.moveTo(480,120); ctx.lineTo(480,330); ctx.stroke();
+  // ceiling ribs
+  ctx.fillStyle='#12151a'; ctx.fillRect(0,0,W,60);
+  for(let i=0;i<12;i++){
+    const x=i*80;
+    ctx.fillStyle='#2a3038'; ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+30,0); ctx.lineTo(vx+(x+30-vx)*0.7, 70); ctx.lineTo(vx+(x-vx)*0.7,70); ctx.fill();
+  }
+  // side gantries
+  function gantry(x0, dir){
+    for(let lvl=0; lvl<3; lvl++){
+      const y=110+lvl*80;
+      ctx.fillStyle='#5a4a3a'; ctx.fillRect(dir>0? x0: x0-170, y, 170, 10);
+      ctx.strokeStyle='#5a4a38'; ctx.lineWidth=2;
+      for(let x=0;x<170;x+=14){ const xx=(dir>0?x0:x0-170)+x; ctx.beginPath(); ctx.moveTo(xx,y); ctx.lineTo(xx,y-26); ctx.stroke(); }
+      ctx.beginPath(); ctx.moveTo(dir>0?x0:x0-170, y-26); ctx.lineTo(dir>0?x0+170:x0, y-26); ctx.stroke();
+      // light
+      const lx = dir>0? x0+85 : x0-85;
+      const lg=ctx.createRadialGradient(lx,y+16,2,lx,y+16,90); lg.addColorStop(0,'rgba(255,170,60,0.55)'); lg.addColorStop(1,'rgba(255,170,60,0)');
+      ctx.fillStyle=lg; ctx.fillRect(lx-90,y-70,180,180);
+      ctx.fillStyle='#ffd090'; ctx.fillRect(lx-10,y+10,20,6);
+    }
+    // vertical column
+    ctx.fillStyle='#2a2622'; ctx.fillRect(dir>0? x0+160: x0-170, 60, 12, 280);
+  }
+  gantry(0,1); gantry(W,-1);
+  // hanging cables
+  ctx.strokeStyle='#0a0c0e'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(300,0); ctx.quadraticCurveTo(320,120,300,180); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(660,0); ctx.quadraticCurveTo(640,90,670,150); ctx.stroke();
+  // open launch bay in the back wall: dusk sky, distant gantry cranes, a docked mecha silhouette
+  ctx.save();
+  ctx.beginPath(); ctx.rect(372,132,216,198); ctx.clip();
+  const sky=ctx.createLinearGradient(0,132,0,330); sky.addColorStop(0,'#2a1f5a'); sky.addColorStop(0.45,'#b8456e'); sky.addColorStop(0.8,'#ff9a5a'); sky.addColorStop(1,'#ffd08a');
+  ctx.fillStyle=sky; ctx.fillRect(372,132,216,198);
+  ctx.fillStyle='rgba(255,230,180,0.9)'; ctx.beginPath(); ctx.arc(520,262,26,0,7); ctx.fill();
+  // distant city / cranes
+  ctx.fillStyle='#3a2248';
+  for(let i=0;i<9;i++){ const x=374+i*24, h=18+hash2(i,1,7)*40; ctx.fillRect(x,300-h,16,h+30); }
+  ctx.fillStyle='#2a1836'; ctx.fillRect(372,300,216,30);
+  ctx.strokeStyle='#2a1836'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(392,300); ctx.lineTo(392,190); ctx.lineTo(470,182); ctx.stroke();
+  // mecha silhouette standing in the bay, seen from behind
+  ctx.fillStyle='#0c0d14';
+  ctx.fillRect(452,196,56,34); // head/shoulders top
+  ctx.beginPath(); ctx.moveTo(440,226); ctx.lineTo(520,226); ctx.lineTo(530,262); ctx.lineTo(430,262); ctx.closePath(); ctx.fill(); // torso
+  ctx.fillRect(414,228,22,70); ctx.fillRect(524,228,22,70); // arms
+  ctx.fillRect(438,262,34,68); ctx.fillRect(488,262,34,68); // legs
+  ctx.fillRect(430,322,44,8); ctx.fillRect(486,322,44,8); // feet
+  // shoulder fins
+  ctx.beginPath(); ctx.moveTo(440,226); ctx.lineTo(414,200); ctx.lineTo(446,214); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(520,226); ctx.lineTo(546,200); ctx.lineTo(514,214); ctx.closePath(); ctx.fill();
+  // antenna
+  ctx.fillRect(477,176,6,22);
+  // visor glow
+  ctx.fillStyle='rgba(80,255,200,0.9)'; ctx.fillRect(466,206,28,4);
+  // rim light from the sunset on the right edge
+  ctx.strokeStyle='rgba(255,170,110,0.55)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(520,226); ctx.lineTo(530,262); ctx.lineTo(522,330); ctx.stroke();
+  ctx.restore();
+  // bay frame and warning lights
+  ctx.strokeStyle='#5a6470'; ctx.lineWidth=4; ctx.strokeRect(370,130,220,200);
+  for(let i=0;i<6;i++){ ctx.fillStyle= i%2? '#ff4040':'#601818'; ctx.fillRect(376+i*36,124,10,5); }
+  // floor reflection of the bay light
+  ctx.save(); ctx.beginPath(); ctx.moveTo(0,H); ctx.lineTo(200,330); ctx.lineTo(760,330); ctx.lineTo(W,H); ctx.closePath(); ctx.clip();
+  const rg=ctx.createLinearGradient(0,330,0,H); rg.addColorStop(0,'rgba(255,150,90,0.28)'); rg.addColorStop(1,'rgba(255,150,90,0)');
+  ctx.fillStyle=rg; ctx.beginPath(); ctx.moveTo(372,330); ctx.lineTo(588,330); ctx.lineTo(700,H); ctx.lineTo(260,H); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // vignette
+  const v=ctx.createRadialGradient(vx,vy,200,vx,vy,700); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,0.45)');
+  ctx.fillStyle=v; ctx.fillRect(0,0,W,H);
+}
+
+
+
+let _base=null;
+const _motes=[]; { const r=mulberry32(2222); for(let i=0;i<30;i++) _motes.push({x:60+r()*(W-120),y:80+r()*380,s:0.9+r()*1.5,p:r()*6.283,a:0.10+r()*0.18}); }
+function _initBase(){ _base=document.createElement('canvas'); _base.width=W; _base.height=H; _drawStatic(0); _base.getContext('2d').drawImage(cv,0,0); }
+function draw(t){
+  if(!_base) _initBase();
+  ctx.drawImage(_base,0,0);
+  const ph=((t%LOOP)+LOOP)%LOOP/LOOP, TAU=Math.PI*2;
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  // slow warm pulsing of the 6 orange gantry work lights
+  for(const lx of [85, W-85]){
+    for(let lvl=0; lvl<3; lvl++){
+      const ly=110+lvl*80+16;
+      const pulse=0.5+0.5*Math.sin(ph*TAU*2 + lvl*1.4 + (lx>500?2.0:0));
+      const lg=ctx.createRadialGradient(lx,ly,2,lx,ly,96);
+      lg.addColorStop(0,'rgba(255,180,70,'+(0.05+pulse*0.14).toFixed(3)+')');
+      lg.addColorStop(1,'rgba(255,170,60,0)');
+      ctx.fillStyle=lg; ctx.fillRect(lx-96,ly-96,192,192);
+    }
+  }
+  // gentle sequential warning light glow above launch bay
+  for(let i=0;i<6;i++){
+    const wx=376+i*36+5, wy=126.5;
+    const b=0.5+0.5*Math.sin(ph*TAU*3 - i*0.9);
+    const bg=ctx.createRadialGradient(wx,wy,1,wx,wy,22);
+    bg.addColorStop(0,'rgba(255,70,60,'+(0.12+b*0.35).toFixed(3)+')'); bg.addColorStop(1,'rgba(255,50,40,0)');
+    ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(wx,wy,22,0,TAU); ctx.fill();
+  }
+  // mecha visor soft breathing glow
+  const vp=0.5+0.5*Math.sin(ph*TAU*2);
+  const vg=ctx.createRadialGradient(480,208,2,480,208,34);
+  vg.addColorStop(0,'rgba(90,255,205,'+(0.12+vp*0.22).toFixed(3)+')'); vg.addColorStop(1,'rgba(80,255,200,0)');
+  ctx.fillStyle=vg; ctx.beginPath(); ctx.arc(480,208,34,0,TAU); ctx.fill();
+  // drifting hangar dust motes
+  for(const m of _motes){
+    const x=m.x + Math.sin(ph*TAU+m.p)*14;
+    const y=80 + ((m.y - 80 - ph*120 + 380)%380);
+    const al=m.a*(0.4+0.6*(0.5+0.5*Math.sin(ph*TAU*2+m.p)));
+    ctx.fillStyle='rgba(255,220,165,'+al.toFixed(3)+')';
+    ctx.beginPath(); ctx.arc(x,y,m.s,0,TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
+(function(){
+  const start=performance.now();
+  function tick(now){
+    let t = FIXED ? parseFloat(Q.get('t'))||0 : (now-start)/1000;
+    if (FIXED && Q.has('phase')) t = (parseFloat(Q.get('phase'))||0)*LOOP;
+    try{ draw(t); }catch(e){ console.error(e); }
+    if(!FIXED && true) requestAnimationFrame(tick);
+  }
+  if (FIXED) tick(0); else requestAnimationFrame(tick);
+  window.__draw = draw;
+})();
+</script></body></html>

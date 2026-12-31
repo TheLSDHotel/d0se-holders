@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>CD-ROM Marble and Chrome</title>
+<meta name="bg-animated" content="1">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c" width="960" height="540"></canvas>
+<script>
+
+// ---- shared helpers (utilities only) ----
+const W = 960, H = 540;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('t');
+const LOOP = 14; window.LOOP = 14;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash2(x,y,s){let n=(Math.floor(x)*374761393 + Math.floor(y)*668265263 + ((s||0)|0)*1274126177)|0; n=Math.imul(n^(n>>>13),1274126177); n^=n>>>16; return (n>>>0)/4294967296;}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){v+=a*vnoise(x*f,y*f,(s||0)+i*17);n+=a;f*=2.02;a*=0.5;}return v/n;}
+function ridged(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){let r=1-Math.abs(vnoise(x*f,y*f,(s||0)+i*13)*2-1);v+=a*r*r;n+=a;f*=2.1;a*=0.5;}return v/n;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+function ramp(stops,t){t=clamp(t,0,1);for(let i=0;i<stops.length-1;i++){const [p0,c0]=stops[i],[p1,c1]=stops[i+1];if(t<=p1){return mix(hex(c0),hex(c1),(t-p0)/Math.max(1e-6,p1-p0));}}return hex(stops[stops.length-1][1]);}
+function vgrad(g,stops,y0,y1){const gr=g.createLinearGradient(0,y0,0,y1);for(const [p,c] of stops)gr.addColorStop(p,c);return gr;}
+// pixel buffer helper
+function PixBuf(w,h){this.w=w;this.h=h;this.cv=document.createElement('canvas');this.cv.width=w;this.cv.height=h;this.g=this.cv.getContext('2d');this.img=this.g.createImageData(w,h);this.d=this.img.data;}
+PixBuf.prototype.set=function(x,y,c){const i=(y*this.w+x)*4;this.d[i]=c[0];this.d[i+1]=c[1];this.d[i+2]=c[2];this.d[i+3]=255;};
+PixBuf.prototype.blit=function(g,dx,dy,dw,dh,smooth){this.g.putImageData(this.img,0,0);g.imageSmoothingEnabled=!!smooth;g.drawImage(this.cv,dx||0,dy||0,dw||W,dh||H);g.imageSmoothingEnabled=true;};
+
+
+
+// CD-ROM era marble texture with chrome blobs and a gold sphere at the edge
+function _drawStatic(t){
+  const pb=new PixBuf(480,270);
+  for(let y=0;y<270;y++) for(let x=0;x<480;x++){
+    const turb=fbm(x*0.01, y*0.018, 6, 4);
+    const v=Math.sin((x*0.012 + y*0.006)*6 + turb*9)*0.5+0.5;
+    const vein=Math.pow(1-Math.abs(v*2-1), 6);
+    let c=ramp([[0,'#1d3a2a'],[0.4,'#2f5a3e'],[0.7,'#4a7a52'],[1,'#7aa070']], fbm(x*0.02,y*0.02,4,9));
+    c=mix(c,[225,230,215], vein*0.75);
+    c=mix(c,[10,25,18], smooth(0.6,0.3,turb)*0.3);
+    pb.set(x,y,c);
+  }
+  pb.blit(ctx,0,0,W,H,true);
+  function chromeBlob(cx,cy,r,squash,tint){
+    ctx.save(); ctx.translate(cx,cy); ctx.scale(1,squash);
+    const g=ctx.createLinearGradient(0,-r,0,r);
+    g.addColorStop(0,'#f8fcff'); g.addColorStop(0.25,'#8aa0b8'); g.addColorStop(0.48,'#1a2430'); g.addColorStop(0.52,'#d0d8e0'); g.addColorStop(0.75,'#607080'); g.addColorStop(1,'#f0f4f8');
+    ctx.fillStyle=g; ctx.beginPath();
+    for(let a=0;a<=64;a++){ const th=a/64*6.283; const rr=r*(1+0.12*Math.sin(th*3+cx)+0.06*Math.sin(th*5)); ctx.lineTo(Math.cos(th)*rr, Math.sin(th)*rr);} ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=tint; ctx.lineWidth=2; ctx.globalAlpha=0.5; ctx.stroke();
+    ctx.restore();
+  }
+  chromeBlob(140,140,90,0.8,'#ffffff');
+  chromeBlob(850,420,110,0.75,'#ffffff');
+  chromeBlob(820,120,50,0.9,'#ffffff');
+  chromeBlob(120,450,55,0.85,'#ffffff');
+  // gold sphere
+  const gx=880, gy=260, gr=40;
+  const gg=ctx.createRadialGradient(gx-14,gy-14,4,gx,gy,gr); gg.addColorStop(0,'#fff8d0'); gg.addColorStop(0.4,'#f0c040'); gg.addColorStop(0.8,'#9a6a10'); gg.addColorStop(1,'#3a2808');
+  ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(gx,gy,gr,0,7); ctx.fill();
+}
+
+
+
+let _base=null;
+const _blobs=[
+  {cx:140,cy:140,r:90,sq:0.8,ph:0.0},
+  {cx:850,cy:420,r:110,sq:0.75,ph:1.7},
+  {cx:820,cy:120,r:50,sq:0.9,ph:3.3},
+  {cx:120,cy:450,r:55,sq:0.85,ph:4.9}
+];
+function _initBase(){ _base=document.createElement('canvas'); _base.width=W; _base.height=H; _drawStatic(0); _base.getContext('2d').drawImage(cv,0,0); }
+function draw(t){
+  if(!_base) _initBase();
+  ctx.drawImage(_base,0,0);
+  const ph=((t%LOOP)+LOOP)%LOOP/LOOP, TAU=Math.PI*2;
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  // very faint diagonal sheen gliding across the marble veins
+  const mx=-240 + ph*(W+480);
+  ctx.save(); ctx.translate(mx, H/2); ctx.rotate(-0.35);
+  const mg=ctx.createLinearGradient(-160,0,160,0);
+  mg.addColorStop(0,'rgba(225,240,225,0)'); mg.addColorStop(0.5,'rgba(225,240,225,0.055)'); mg.addColorStop(1,'rgba(225,240,225,0)');
+  ctx.fillStyle=mg; ctx.fillRect(-160,-H,320,H*2);
+  ctx.restore();
+  // liquid specular sheen sweeping across each chrome blob (clipped to exact contour)
+  for(const b of _blobs){
+    ctx.save();
+    ctx.translate(b.cx,b.cy); ctx.scale(1,b.sq);
+    ctx.beginPath();
+    for(let a=0;a<=64;a++){ const th=a/64*6.283; const rr=b.r*(1+0.12*Math.sin(th*3+b.cx)+0.06*Math.sin(th*5)); ctx.lineTo(Math.cos(th)*rr, Math.sin(th)*rr); }
+    ctx.closePath(); ctx.clip();
+    const sw=Math.sin(ph*TAU+b.ph)*b.r*1.1;
+    ctx.rotate(-0.45);
+    const sg=ctx.createLinearGradient(sw-b.r*0.42,0,sw+b.r*0.42,0);
+    sg.addColorStop(0,'rgba(255,255,255,0)'); sg.addColorStop(0.5,'rgba(240,248,255,0.22)'); sg.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=sg; ctx.fillRect(-b.r*1.5,-b.r*1.5,b.r*3,b.r*3);
+    ctx.restore();
+  }
+  // warm glint orbiting subtly on gold sphere (880, 260, r=40)
+  const gx=880-12+Math.cos(ph*TAU)*6, gy=260-12+Math.sin(ph*TAU)*5;
+  const gg=ctx.createRadialGradient(gx,gy,1,gx,gy,18);
+  gg.addColorStop(0,'rgba(255,252,215,0.38)'); gg.addColorStop(1,'rgba(255,220,120,0)');
+  ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(gx,gy,18,0,TAU); ctx.fill();
+  ctx.restore();
+}
+
+(function(){
+  const start=performance.now();
+  function tick(now){
+    let t = FIXED ? parseFloat(Q.get('t'))||0 : (now-start)/1000;
+    if (FIXED && Q.has('phase')) t = (parseFloat(Q.get('phase'))||0)*LOOP;
+    try{ draw(t); }catch(e){ console.error(e); }
+    if(!FIXED && true) requestAnimationFrame(tick);
+  }
+  if (FIXED) tick(0); else requestAnimationFrame(tick);
+  window.__draw = draw;
+})();
+</script></body></html>

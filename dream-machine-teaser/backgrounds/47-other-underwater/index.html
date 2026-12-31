@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Underwater Light Rays</title>
+<meta name="bg-animated" content="1">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c" width="960" height="540"></canvas>
+<script>
+
+// ---- shared helpers (utilities only) ----
+const W = 960, H = 540;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('t');
+const LOOP = window.LOOP || 12;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash2(x,y,s){let n=(Math.floor(x)*374761393 + Math.floor(y)*668265263 + ((s||0)|0)*1274126177)|0; n=Math.imul(n^(n>>>13),1274126177); n^=n>>>16; return (n>>>0)/4294967296;}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){v+=a*vnoise(x*f,y*f,(s||0)+i*17);n+=a;f*=2.02;a*=0.5;}return v/n;}
+function ridged(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){let r=1-Math.abs(vnoise(x*f,y*f,(s||0)+i*13)*2-1);v+=a*r*r;n+=a;f*=2.1;a*=0.5;}return v/n;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+function ramp(stops,t){t=clamp(t,0,1);for(let i=0;i<stops.length-1;i++){const [p0,c0]=stops[i],[p1,c1]=stops[i+1];if(t<=p1){return mix(hex(c0),hex(c1),(t-p0)/Math.max(1e-6,p1-p0));}}return hex(stops[stops.length-1][1]);}
+function vgrad(g,stops,y0,y1){const gr=g.createLinearGradient(0,y0,0,y1);for(const [p,c] of stops)gr.addColorStop(p,c);return gr;}
+// pixel buffer helper
+function PixBuf(w,h){this.w=w;this.h=h;this.cv=document.createElement('canvas');this.cv.width=w;this.cv.height=h;this.g=this.cv.getContext('2d');this.img=this.g.createImageData(w,h);this.d=this.img.data;}
+PixBuf.prototype.set=function(x,y,c){const i=(y*this.w+x)*4;this.d[i]=c[0];this.d[i+1]=c[1];this.d[i+2]=c[2];this.d[i+3]=255;};
+PixBuf.prototype.blit=function(g,dx,dy,dw,dh,smooth){this.g.putImageData(this.img,0,0);g.imageSmoothingEnabled=!!smooth;g.drawImage(this.cv,dx||0,dy||0,dw||W,dh||H);g.imageSmoothingEnabled=true;};
+
+window.LOOP = 18;
+// Underwater: light rays from the surface, caustics, rising bubbles, kelp at the sides
+const bub=[]; { const r=mulberry32(14); for(let i=0;i<60;i++) bub.push({x:r()*W, y:r()*H, s:2+r()*9, sp:0.5+r(), ph:r()*6.28}); }
+const _CW=160, _CH=60;
+let _bg47=null, _rayGrad=null, _pb47=null, _buf47=null, _smY=null, _bubSp=null;
+function _init47(){
+  _bg47=document.createElement('canvas'); _bg47.width=W; _bg47.height=H;
+  const bg=_bg47.getContext('2d');
+  const g=bg.createLinearGradient(0,0,0,H); g.addColorStop(0,'#3aa8d8'); g.addColorStop(0.35,'#1470a8'); g.addColorStop(1,'#04284a');
+  bg.fillStyle=g; bg.fillRect(0,0,W,H);
+  _rayGrad=ctx.createLinearGradient(0,0,0,H); _rayGrad.addColorStop(0,'rgba(200,245,255,0.28)'); _rayGrad.addColorStop(1,'rgba(200,245,255,0)');
+  _pb47=new PixBuf(_CW,_CH);
+  _buf47=new Uint32Array(_pb47.img.data.buffer);
+  _smY=new Float32Array(_CH);
+  for(let y=0;y<_CH;y++) _smY[y]=smooth(90,0,y*1.5)*255;
+  _bubSp=document.createElement('canvas'); _bubSp.width=32; _bubSp.height=32;
+  const bc=_bubSp.getContext('2d');
+  bc.strokeStyle='rgba(220,250,255,0.7)'; bc.lineWidth=2.2; bc.beginPath(); bc.arc(16,16,12,0,7); bc.stroke();
+  bc.fillStyle='rgba(220,250,255,0.12)'; bc.fill();
+  bc.fillStyle='rgba(255,255,255,0.8)'; bc.beginPath(); bc.arc(16-12*0.35,16-12*0.35,12*0.22,0,7); bc.fill();
+}
+function _vn(x,y,s){
+  const xi=Math.floor(x), yi=Math.floor(y);
+  const xf=x-xi, yf=y-yi;
+  const u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf);
+  const s1=s*1274126177|0;
+  let n0=(xi*374761393 + yi*668265263 + s1)|0; n0=Math.imul(n0^(n0>>>13),1274126177); const a=((n0^(n0>>>16))>>>0)/4294967296;
+  let n1=((xi+1)*374761393 + yi*668265263 + s1)|0; n1=Math.imul(n1^(n1>>>13),1274126177); const b=((n1^(n1>>>16))>>>0)/4294967296;
+  let n2=(xi*374761393 + (yi+1)*668265263 + s1)|0; n2=Math.imul(n2^(n2>>>13),1274126177); const c=((n2^(n2>>>16))>>>0)/4294967296;
+  let n3=((xi+1)*374761393 + (yi+1)*668265263 + s1)|0; n3=Math.imul(n3^(n3>>>13),1274126177); const d=((n3^(n3>>>16))>>>0)/4294967296;
+  return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+}
+function draw(t){
+  if(!_bg47) _init47();
+  ctx.drawImage(_bg47,0,0);
+  const p=t/LOOP;
+  const ox=Math.sin(p*6.28)*0.3, oy=p*0.5;
+  const b32=_buf47, smY=_smY;
+  let idx=0;
+  for(let y=0;y<_CH;y++){
+    const sy=smY[y], py0=y*0.075+oy, py1=py0*2.1, py2=py1*2.1;
+    for(let x=0;x<_CW;x++,idx++){
+      const px0=x*0.075+ox;
+      let r0=1-Math.abs(_vn(px0,py0,3)*2-1);
+      let r1=1-Math.abs(_vn(px0*2.1,py1,16)*2-1);
+      let r2=1-Math.abs(_vn(px0*4.41,py2,29)*2-1);
+      const n=(0.5*r0*r0 + 0.25*r1*r1 + 0.125*r2*r2)/0.875;
+      const n2=n*n;
+      const a=(n2*n2*sy)|0;
+      b32[idx]=0xFF000000 | (a<<16) | (a<<8) | a;
+    }
+  }
+  ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=0.35;
+  _pb47.blit(ctx,0,0,W,H*(90/135),true);
+  ctx.restore();
+  // rays
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  ctx.fillStyle=_rayGrad;
+  for(let i=0;i<9;i++){
+    const x0=60+i*110 + Math.sin(p*6.28 + i)*20;
+    const sway=Math.sin(p*6.28 + i*0.7)*40;
+    ctx.beginPath(); ctx.moveTo(x0-10,0); ctx.lineTo(x0+18,0); ctx.lineTo(x0+120+sway,H); ctx.lineTo(x0+20+sway,H); ctx.fill();
+  }
+  ctx.restore();
+  // kelp
+  ctx.fillStyle='rgba(10,70,50,0.85)';
+  function kelp(x, h, ph){
+    ctx.beginPath();
+    const left=[], right=[];
+    for(let y=H; y>H-h; y-=8){
+      const u=(H-y)/h; const sway=Math.sin(u*5 + p*6.28 + ph)*30*u;
+      const w=10*(1-u*0.5) + Math.sin(u*30)*4;
+      left.push([x+sway-w, y]); right.push([x+sway+w, y]);
+    }
+    for(let i=0;i<left.length;i++) i? ctx.lineTo(left[i][0],left[i][1]) : ctx.moveTo(left[i][0],left[i][1]);
+    for(let i=right.length-1;i>=0;i--) ctx.lineTo(right[i][0],right[i][1]);
+    ctx.closePath(); ctx.fill();
+  }
+  kelp(50,420,0); kelp(110,330,1.5); kelp(20,260,3); kelp(910,440,2); kelp(860,320,4); kelp(940,280,5);
+  // bubbles
+  for(let i=0;i<bub.length;i++){
+    const b=bub[i];
+    const y = H+20 - (((b.y/H) + p*b.sp*1.2) % 1) * (H+40);
+    const x = b.x + Math.sin(p*6.28*2 + b.ph)*10;
+    const d = b.s * (32/12);
+    ctx.drawImage(_bubSp, x - d*0.5, y - d*0.5, d, d);
+  }
+}
+
+(function(){
+  const start=performance.now();
+  function tick(now){
+    let t = FIXED ? parseFloat(Q.get('t'))||0 : (now-start)/1000;
+    if (FIXED && Q.has('phase')) t = (parseFloat(Q.get('phase'))||0)*LOOP;
+    try{ draw(t); }catch(e){ console.error(e); }
+    if(!FIXED && true) requestAnimationFrame(tick);
+  }
+  if (FIXED) tick(0); else requestAnimationFrame(tick);
+  window.__draw = draw;
+})();
+</script></body></html>

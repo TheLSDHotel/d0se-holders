@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pixel Desert Highway</title>
+<meta name="bg-animated" content="1">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c" width="960" height="540"></canvas>
+<script>
+
+// ---- shared helpers (utilities only) ----
+const W = 960, H = 540;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('t');
+const LOOP = 10; window.LOOP = 10;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash2(x,y,s){let n=(Math.floor(x)*374761393 + Math.floor(y)*668265263 + ((s||0)|0)*1274126177)|0; n=Math.imul(n^(n>>>13),1274126177); n^=n>>>16; return (n>>>0)/4294967296;}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){v+=a*vnoise(x*f,y*f,(s||0)+i*17);n+=a;f*=2.02;a*=0.5;}return v/n;}
+function ridged(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){let r=1-Math.abs(vnoise(x*f,y*f,(s||0)+i*13)*2-1);v+=a*r*r;n+=a;f*=2.1;a*=0.5;}return v/n;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+function ramp(stops,t){t=clamp(t,0,1);for(let i=0;i<stops.length-1;i++){const [p0,c0]=stops[i],[p1,c1]=stops[i+1];if(t<=p1){return mix(hex(c0),hex(c1),(t-p0)/Math.max(1e-6,p1-p0));}}return hex(stops[stops.length-1][1]);}
+function vgrad(g,stops,y0,y1){const gr=g.createLinearGradient(0,y0,0,y1);for(const [p,c] of stops)gr.addColorStop(p,c);return gr;}
+// pixel buffer helper
+function PixBuf(w,h){this.w=w;this.h=h;this.cv=document.createElement('canvas');this.cv.width=w;this.cv.height=h;this.g=this.cv.getContext('2d');this.img=this.g.createImageData(w,h);this.d=this.img.data;}
+PixBuf.prototype.set=function(x,y,c){const i=(y*this.w+x)*4;this.d[i]=c[0];this.d[i+1]=c[1];this.d[i+2]=c[2];this.d[i+3]=255;};
+PixBuf.prototype.blit=function(g,dx,dy,dw,dh,smooth){this.g.putImageData(this.img,0,0);g.imageSmoothingEnabled=!!smooth;g.drawImage(this.cv,dx||0,dy||0,dw||W,dh||H);g.imageSmoothingEnabled=true;};
+
+
+
+// Pixel desert highway at dusk, mesas, cacti at the sides, road running to horizon
+
+let _pb=null, _src=null;
+const _PW=320, _PH=180, _HZ=92;
+function _initPixel(){
+  _pb=new PixBuf(_PW,_PH);
+  const hz=_HZ;
+  const sky=['#2a1858','#4a2478','#7a3490','#b84a88','#e86878','#ff9868','#ffc878'];
+  for(let y=0;y<_PH;y++) for(let x=0;x<_PW;x++){
+    if(y<hz){ const u=y/hz*(sky.length-1); const i=Math.floor(u); const f=u-i; const dith=((x%2)+(y%2)*2)/4; _pb.set(x,y,hex(sky[Math.min(sky.length-1,i+(f>dith?1:0))])); }
+    else { const u=(y-hz)/(_PH-hz); _pb.set(x,y, mix(hex('#c8804a'), hex('#8a4a2a'), u)); }
+  }
+  for(let y=0;y<hz;y++) for(let x=0;x<_PW;x++){ const d=Math.hypot(x-160,y-70); if(d<20){ if(!(d>8 && (y%4<2))) _pb.set(x,y,hex('#ffe8a0')); } }
+  function mesa(x0,x1,top,col){ for(let x=x0;x<x1;x++){ const tp=top + Math.round(Math.sin(x*0.2)*1.2); for(let y=tp;y<hz+2;y++){ let c=hex(col); if((y-tp)%6===0) c=mix(c,[60,20,30],0.3); _pb.set(x,y,c);} }
+    for(let y=top+4;y<hz;y++){ _pb.set(x0,y,mix(hex(col),[255,200,150],0.25)); } }
+  mesa(20,80,62,'#7a3450'); mesa(70,110,72,'#8a3c52'); mesa(230,300,58,'#7a3450'); mesa(200,240,74,'#8a3c52');
+  for(let y=hz;y<_PH;y++){
+    const u=(y-hz)/(_PH-hz);
+    const half=4 + u*70;
+    for(let x=Math.floor(160-half); x<=160+half; x++){ if(x>=0&&x<_PW) _pb.set(x,y, mix(hex('#4a4050'), hex('#2a2430'), u)); }
+    for(const s of [-1,1]){ const ex=Math.round(160+s*half); if(ex>=0&&ex<_PW) _pb.set(ex,y,hex('#e8d8b0')); }
+  }
+  function cactus(cx, base, h, col){
+    for(let y=base-h;y<base;y++) for(let x=cx-2;x<=cx+2;x++) _pb.set(x,y,hex(col));
+    for(let y=base-h*0.7;y<base-h*0.4;y++){ _pb.set(cx-6,y,hex(col)); _pb.set(cx-5,y,hex(col)); _pb.set(cx+5,y,hex(col)); _pb.set(cx+6,y,hex(col)); }
+    for(let x=cx-6;x<=cx-2;x++){ _pb.set(x,Math.floor(base-h*0.4),hex(col)); _pb.set(x,Math.floor(base-h*0.4)+1,hex(col)); }
+    for(let x=cx+2;x<=cx+6;x++){ _pb.set(x,Math.floor(base-h*0.45),hex(col)); _pb.set(x,Math.floor(base-h*0.45)+1,hex(col)); }
+  }
+  cactus(40,160,50,'#1f5a3a'); cactus(280,150,40,'#1f5a3a'); cactus(70,130,22,'#2a6a42');
+  for(let i=0;i<60;i++){ const x=Math.floor(hash2(i,1,3)*_PW), y=hz+4+Math.floor(hash2(i,2,3)*(_PH-hz-4)); const u=(y-hz)/(_PH-hz); if(Math.abs(x-160) > 6+u*74) { _pb.set(x,y,hex('#5a3a22')); if(x+1<_PW) _pb.set(x+1,y-1,hex('#6a4a2a')); } }
+  _src = new Uint8ClampedArray(_pb.d);
+}
+function draw(t){
+  if(!_pb) _initPixel();
+  const ph=((t%LOOP)+LOOP)%LOOP/LOOP, TAU=Math.PI*2;
+  const d=_pb.d;
+  // restore center road strip + horizon shimmer band
+  const cRoad0=hex('#4a4050'), cRoad1=hex('#2a2430'), cDash=hex('#f0c040');
+  // subtle horizon heat-haze pixel shift (y = 88..97)
+  for(let y=88;y<=97;y++){
+    const off=Math.round(Math.sin(y*0.9 + ph*TAU*2)*0.7);
+    const row=y*_PW;
+    for(let x=0;x<_PW;x++){
+      let sx=x+off; if(sx<0) sx=0; else if(sx>=_PW) sx=_PW-1;
+      const si=(row+sx)*4, di=(row+x)*4;
+      d[di]=_src[si]; d[di+1]=_src[si+1]; d[di+2]=_src[si+2]; d[di+3]=255;
+    }
+  }
+  // continuously scrolling perspective center-line dashes (10 cycles per loop = seamless)
+  for(let y=_HZ;y<_PH;y++){
+    const u=(y-_HZ)/(_PH-_HZ);
+    const z=1/(u+0.08); // perspective depth
+    const phase=((z*0.95 + ph*10) % 1 + 1) % 1;
+    const isDash = phase < 0.48;
+    const w=Math.max(1, Math.round(u*3));
+    const rR=cRoad0[0]+(cRoad1[0]-cRoad0[0])*u;
+    const rG=cRoad0[1]+(cRoad1[1]-cRoad0[1])*u;
+    const rB=cRoad0[2]+(cRoad1[2]-cRoad0[2])*u;
+    const row=y*_PW;
+    for(let x=156;x<=164;x++){
+      const di=(row+x)*4;
+      if(isDash && x>=160-w && x<=160+w){
+        d[di]=cDash[0]; d[di+1]=cDash[1]; d[di+2]=cDash[2];
+      } else if(x>=160-3 && x<=160+3){
+        d[di]=rR; d[di+1]=rG; d[di+2]=rB;
+      }
+    }
+  }
+  _pb.blit(ctx,0,0,W,H,false);
+  // subtle warm desert sun glow breath
+  ctx.save(); ctx.globalCompositeOperation='lighter';
+  const sp=0.5+0.5*Math.sin(ph*TAU);
+  const sg=ctx.createRadialGradient(480,210,12,480,210,115);
+  sg.addColorStop(0,'rgba(255,232,160,'+(0.04+sp*0.08).toFixed(3)+')'); sg.addColorStop(1,'rgba(255,200,120,0)');
+  ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(480,210,115,0,TAU); ctx.fill();
+  ctx.restore();
+}
+
+(function(){
+  const start=performance.now();
+  function tick(now){
+    let t = FIXED ? parseFloat(Q.get('t'))||0 : (now-start)/1000;
+    if (FIXED && Q.has('phase')) t = (parseFloat(Q.get('phase'))||0)*LOOP;
+    try{ draw(t); }catch(e){ console.error(e); }
+    if(!FIXED && true) requestAnimationFrame(tick);
+  }
+  if (FIXED) tick(0); else requestAnimationFrame(tick);
+  window.__draw = draw;
+})();
+</script></body></html>

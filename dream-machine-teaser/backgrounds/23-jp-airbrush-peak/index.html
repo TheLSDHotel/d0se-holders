@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Airbrush Dawn Peak</title>
+<meta name="bg-animated" content="1">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c" width="960" height="540"></canvas>
+<script>
+
+// ---- shared helpers (utilities only) ----
+const W = 960, H = 540;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('t');
+const LOOP = 16; window.LOOP = 16;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash2(x,y,s){let n=(Math.floor(x)*374761393 + Math.floor(y)*668265263 + ((s||0)|0)*1274126177)|0; n=Math.imul(n^(n>>>13),1274126177); n^=n>>>16; return (n>>>0)/4294967296;}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){v+=a*vnoise(x*f,y*f,(s||0)+i*17);n+=a;f*=2.02;a*=0.5;}return v/n;}
+function ridged(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){let r=1-Math.abs(vnoise(x*f,y*f,(s||0)+i*13)*2-1);v+=a*r*r;n+=a;f*=2.1;a*=0.5;}return v/n;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+function ramp(stops,t){t=clamp(t,0,1);for(let i=0;i<stops.length-1;i++){const [p0,c0]=stops[i],[p1,c1]=stops[i+1];if(t<=p1){return mix(hex(c0),hex(c1),(t-p0)/Math.max(1e-6,p1-p0));}}return hex(stops[stops.length-1][1]);}
+function vgrad(g,stops,y0,y1){const gr=g.createLinearGradient(0,y0,0,y1);for(const [p,c] of stops)gr.addColorStop(p,c);return gr;}
+// pixel buffer helper
+function PixBuf(w,h){this.w=w;this.h=h;this.cv=document.createElement('canvas');this.cv.width=w;this.cv.height=h;this.g=this.cv.getContext('2d');this.img=this.g.createImageData(w,h);this.d=this.img.data;}
+PixBuf.prototype.set=function(x,y,c){const i=(y*this.w+x)*4;this.d[i]=c[0];this.d[i+1]=c[1];this.d[i+2]=c[2];this.d[i+3]=255;};
+PixBuf.prototype.blit=function(g,dx,dy,dw,dh,smooth){this.g.putImageData(this.img,0,0);g.imageSmoothingEnabled=!!smooth;g.drawImage(this.cv,dx||0,dy||0,dw||W,dh||H);g.imageSmoothingEnabled=true;};
+
+
+
+// Airbrushed mountain at dawn, pink and lavender sky, soft mist bands, grain
+function _drawStatic(t){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#6a5aa8'); g.addColorStop(0.35,'#c88ac0'); g.addColorStop(0.6,'#f8b8c0'); g.addColorStop(0.8,'#ffd8c0'); g.addColorStop(1,'#f0e0e8');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // sun
+  const sg=ctx.createRadialGradient(300,250,10,300,250,220); sg.addColorStop(0,'rgba(255,250,230,0.95)'); sg.addColorStop(0.25,'rgba(255,230,200,0.6)'); sg.addColorStop(1,'rgba(255,220,200,0)');
+  ctx.fillStyle=sg; ctx.fillRect(0,0,W,H);
+  // distant hills soft
+  for(let layer=0; layer<3; layer++){
+    ctx.beginPath(); ctx.moveTo(0,H);
+    for(let x=0;x<=W;x+=6){ const y=400+layer*40 - fbm(x*0.003+layer*5, layer, 3, layer)*60; ctx.lineTo(x,y); }
+    ctx.lineTo(W,H); ctx.closePath();
+    ctx.fillStyle=['rgba(170,140,190,0.55)','rgba(140,120,180,0.6)','rgba(110,100,160,0.65)'][layer]; ctx.fill();
+  }
+  // the peak, right of center
+  const cx=640, base=520, pw=620, ph=400;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(cx-pw/2, base);
+  for(let i=0;i<=80;i++){
+    const u=i/80; const x=cx-pw/2+u*pw;
+    let ridge=Math.pow(1-Math.abs(u-0.5)*2, 1.35);
+    // asymmetric shoulders
+    ridge *= 1 + 0.08*Math.sin(u*20);
+    const jag=(fbm(u*12, 2, 4, 5)-0.5)*18*ridge;
+    ctx.lineTo(x, base - ridge*ph + jag);
+  }
+  ctx.lineTo(cx+pw/2, base); ctx.closePath();
+  const mg=ctx.createLinearGradient(cx-200, base-ph, cx+200, base); mg.addColorStop(0,'#5a4a88'); mg.addColorStop(0.5,'#7a5a98'); mg.addColorStop(1,'#b08ab0');
+  ctx.fillStyle=mg; ctx.fill();
+  ctx.clip();
+  // snow cap with streaks
+  ctx.beginPath(); ctx.moveTo(cx-120, base-ph*0.62);
+  for(let i=0;i<=30;i++){ const u=i/30; const x=cx-120+u*250; const y=base-ph*0.62 + Math.abs(Math.sin(u*17))*50 + (u>0.4&&u<0.6?-20:0); ctx.lineTo(x,y);}
+  ctx.lineTo(cx+130, base-ph); ctx.lineTo(cx-120, base-ph); ctx.closePath();
+  const sn=ctx.createLinearGradient(cx-100,0,cx+100,0); sn.addColorStop(0,'#ffffff'); sn.addColorStop(0.6,'#f4e8f4'); sn.addColorStop(1,'#c8b8e0');
+  ctx.fillStyle=sn; ctx.fill();
+  // slope shading streaks
+  for(let i=0;i<26;i++){
+    const x=cx-pw/2+i*pw/26;
+    ctx.strokeStyle= i%2? 'rgba(255,230,240,0.10)':'rgba(40,20,70,0.12)'; ctx.lineWidth=6+hash2(i,1,1)*10;
+    ctx.beginPath(); ctx.moveTo(cx+(x-cx)*0.15, base-ph*0.9); ctx.lineTo(x, base); ctx.stroke();
+  }
+  ctx.restore();
+  // mist bands
+  for(let i=0;i<4;i++){
+    const y=420+i*32;
+    const mg2=ctx.createLinearGradient(0,y-30,0,y+30); mg2.addColorStop(0,'rgba(255,240,245,0)'); mg2.addColorStop(0.5,'rgba(255,240,245,'+(0.35+i*0.1)+')'); mg2.addColorStop(1,'rgba(255,240,245,0)');
+    ctx.fillStyle=mg2; ctx.fillRect(0,y-30,W,60);
+  }
+  // airbrush grain
+  const img=ctx.getImageData(0,0,W,H); const d=img.data;
+  for(let i=0;i<d.length;i+=4){ const n=(hash2(i, i>>3, 1)-0.5)*14; d[i]+=n; d[i+1]+=n; d[i+2]+=n; }
+  ctx.putImageData(img,0,0);
+}
+
+
+
+let _base=null;
+const _ribbons=[]; { const r=mulberry32(2323); for(let i=0;i<6;i++) _ribbons.push({x:r()*W,y:405+i*22,rx:180+r()*180,ry:16+r()*14,a:0.08+r()*0.07}); }
+function _initBase(){ _base=document.createElement('canvas'); _base.width=W; _base.height=H; _drawStatic(0); _base.getContext('2d').drawImage(cv,0,0); }
+function draw(t){
+  if(!_base) _initBase();
+  ctx.drawImage(_base,0,0);
+  const ph=((t%LOOP)+LOOP)%LOOP/LOOP, TAU=Math.PI*2;
+  ctx.save();
+  // subtle dawn sun glow breathing
+  ctx.globalCompositeOperation='lighter';
+  const sp=0.5+0.5*Math.sin(ph*TAU);
+  const sg=ctx.createRadialGradient(300,250,15,300,250,240);
+  sg.addColorStop(0,'rgba(255,248,225,'+(0.03+sp*0.08).toFixed(3)+')'); sg.addColorStop(1,'rgba(255,220,200,0)');
+  ctx.fillStyle=sg; ctx.beginPath(); ctx.arc(300,250,240,0,TAU); ctx.fill();
+  // dreamy drifting pastel mist ribbons across lower slopes
+  ctx.globalCompositeOperation='source-over';
+  const span=W+420;
+  for(const m of _ribbons){
+    const x=((m.x + ph*span)%span)-210;
+    ctx.save(); ctx.translate(x,m.y); ctx.scale(1,m.ry/m.rx); ctx.translate(-x,-m.y);
+    const gr=ctx.createRadialGradient(x,m.y,4,x,m.y,m.rx);
+    gr.addColorStop(0,'rgba(255,242,248,'+m.a.toFixed(3)+')'); gr.addColorStop(1,'rgba(255,240,245,0)');
+    ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(x,m.y,m.rx,0,TAU); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+(function(){
+  const start=performance.now();
+  function tick(now){
+    let t = FIXED ? parseFloat(Q.get('t'))||0 : (now-start)/1000;
+    if (FIXED && Q.has('phase')) t = (parseFloat(Q.get('phase'))||0)*LOOP;
+    try{ draw(t); }catch(e){ console.error(e); }
+    if(!FIXED && true) requestAnimationFrame(tick);
+  }
+  if (FIXED) tick(0); else requestAnimationFrame(tick);
+  window.__draw = draw;
+})();
+</script></body></html>

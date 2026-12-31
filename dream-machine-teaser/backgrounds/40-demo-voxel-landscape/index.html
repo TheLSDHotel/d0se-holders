@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Voxel Landscape</title>
+<meta name="bg-animated" content="1">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+</head><body><canvas id="c" width="960" height="540"></canvas>
+<script>
+const W = 960, H = 540;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const Q = new URLSearchParams(location.search);
+const FIXED = Q.has('t');
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hash2(x,y,s){let n=(Math.floor(x)*374761393 + Math.floor(y)*668265263 + ((s||0)|0)*1274126177)|0; n=Math.imul(n^(n>>>13),1274126177); n^=n>>>16; return (n>>>0)/4294967296;}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y);const xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash2(xi,yi,s),b=hash2(xi+1,yi,s),c=hash2(xi,yi+1,s),d=hash2(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){v+=a*vnoise(x*f,y*f,(s||0)+i*17);n+=a;f*=2.02;a*=0.5;}return v/n;}
+function ridged(x,y,o,s){let v=0,a=0.5,f=1,n=0;o=o||5;for(let i=0;i<o;i++){let r=1-Math.abs(vnoise(x*f,y*f,(s||0)+i*13)*2-1);v+=a*r*r;n+=a;f*=2.1;a*=0.5;}return v/n;}
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+function hex(h){h=h.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
+function mix(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+function rgb(c,a){return 'rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+','+(a==null?1:a)+')';}
+function ramp(stops,t){t=clamp(t,0,1);for(let i=0;i<stops.length-1;i++){const [p0,c0]=stops[i],[p1,c1]=stops[i+1];if(t<=p1){return mix(hex(c0),hex(c1),(t-p0)/Math.max(1e-6,p1-p0));}}return hex(stops[stops.length-1][1]);}
+function PixBuf(w,h){this.w=w;this.h=h;this.cv=document.createElement('canvas');this.cv.width=w;this.cv.height=h;this.g=this.cv.getContext('2d');this.img=this.g.createImageData(w,h);this.d=this.img.data;this.u32=new Uint32Array(this.d.buffer);}
+PixBuf.prototype.blit=function(g,dx,dy,dw,dh,sm){this.g.putImageData(this.img,0,0);g.imageSmoothingEnabled=!!sm;g.drawImage(this.cv,dx||0,dy||0,dw||W,dh||H);g.imageSmoothingEnabled=true;};
+
+window.LOOP = 24;
+const MW=512, GS=256, GM=255;
+const PW=320, PH=180, HZ=64;
+const pb=new PixBuf(PW,PH);
+const u32=pb.u32;
+const ybuf=new Int16Array(PW);
+// Precompute static sky+sun
+const sky32=new Uint32Array(PW*PH);
+{
+  const skyStops=[[0,'#2a1858'],[0.55,'#b0406a'],[1,'#ffb060']];
+  for(let y=0;y<PH;y++){
+    const sc = y<HZ+4 ? ramp(skyStops, y/(HZ+4)) : [255,170,100];
+    for(let x=0;x<PW;x++){
+      let c=sc;
+      if(y<HZ+4){
+        const d=Math.hypot(x-215,y-40);
+        if(d<14) c=mix([255,240,180],[255,150,90],d/14);
+        else if(d<36) c=mix(c,[255,190,120],(1-(d-14)/22)*0.5);
+      }
+      sky32[y*PW+x]=0xFF000000|((c[2]|0)<<16)|((c[1]|0)<<8)|(c[0]|0);
+    }
+  }
+}
+// Precompute 256x256 heightmap + shaded RGB
+const HMAP=new Float32Array(GS*GS);
+const CR=new Uint8Array(GS*GS), CG=new Uint8Array(GS*GS), CB=new Uint8Array(GS*GS);
+const mStops=[[0,'#1f5a78'],[0.15,'#2f7a4a'],[0.35,'#5a9a3a'],[0.55,'#8a8a3a'],[0.72,'#8a6a4a'],[0.86,'#8a7a72'],[1,'#f4f4f4']];
+const mLutR=new Uint8Array(256), mLutG=new Uint8Array(256), mLutB=new Uint8Array(256);
+for(let i=0;i<256;i++){ const c=ramp(mStops,i/255); mLutR[i]=c[0]|0; mLutG[i]=c[1]|0; mLutB[i]=c[2]|0; }
+let _mapReady=false;
+function _initMap(){
+  _mapReady=true;
+  for(let gy=0;gy<GS;gy++){
+    const wy=gy*2, y06=wy*0.006, y02=wy*0.02, row=gy*GS;
+    for(let gx=0;gx<GS;gx++){
+      const wx=gx*2;
+      const r=ridged(wx*0.006, y06, 5, 4);
+      HMAP[row+gx]=r*r*70 + fbm(wx*0.02, y02, 4, 2)*14;
+    }
+  }
+  for(let gy=0;gy<GS;gy++){
+    const row=gy*GS;
+    for(let gx=0;gx<GS;gx++){
+      const h=HMAP[row+gx];
+      const slope=HMAP[row+((gx+1)&GM)]-HMAP[row+((gx-1)&GM)];
+      const sh=0.85+clamp(slope*0.08,-0.3,0.3);
+      let ci=(h/80*255)|0; if(ci<0) ci=0; else if(ci>255) ci=255;
+      let r=mLutR[ci]*sh, g=mLutG[ci]*sh, b=mLutB[ci]*sh;
+      CR[row+gx]=r>255?255:(r<0?0:r|0);
+      CG[row+gx]=g>255?255:(g<0?0:g|0);
+      CB[row+gx]=b>255?255:(b<0?0:b|0);
+    }
+  }
+}
+// Precompute z steps
+const ZLIST=[];
+for(let z=10;z<380;z+= z<100?0.5:1.5) ZLIST.push([z, 120/z, 45/z, smooth(120,380,z)*0.9]);
+const SHADE=new Float32Array(PH);
+for(let i=0;i<PH;i++) SHADE[i]=1-Math.min(1,i/40)*0.35;
+
+function draw(t){
+  if(!_mapReady) _initMap();
+  u32.set(sky32);
+  ybuf.fill(PH);
+  const camY=105, travel=(t/window.LOOP)*MW;
+  const hpw=PW*0.5, hmw=MW*0.5;
+  for(let zi=0;zi<ZLIST.length;zi++){
+    const z=ZLIST[zi][0], p=ZLIST[zi][1], xs=ZLIST[zi][2], fg=ZLIST[zi][3], ifg=1-fg;
+    const fgR=250*fg, fgG=150*fg, fgB=110*fg;
+    const gz=(((z*1.5+travel)*0.5)&GM)*GS;
+    let mxF=(-hpw)*xs+hmw;
+    for(let sx=0;sx<PW;sx++){
+      const gx=((mxF*0.5)&GM);
+      mxF+=xs;
+      const mi=gz+gx;
+      const h=HMAP[mi];
+      const hOnScreen=((camY-h)*p+HZ)|0;
+      const yb=ybuf[sx];
+      if(hOnScreen<yb){
+        const r=CR[mi]*ifg+fgR, g=CG[mi]*ifg+fgG, b=CB[mi]*ifg+fgB;
+        const y0=hOnScreen<0?0:hOnScreen;
+        for(let y=y0;y<yb;y++){
+          const f=SHADE[y-y0];
+          u32[y*PW+sx]=0xFF000000|(((b*f)|0)<<16)|(((g*f)|0)<<8)|((r*f)|0);
+        }
+        ybuf[sx]=y0;
+      }
+    }
+  }
+  pb.blit(ctx,0,0,W,H,false);
+}
+
+(function(){
+  const start=performance.now();
+  function tick(now){
+    let t = FIXED ? parseFloat(Q.get('t'))||0 : (now-start)/1000;
+    if (FIXED && Q.has('phase')) t = (parseFloat(Q.get('phase'))||0)*window.LOOP;
+    try{ draw(t); }catch(e){ console.error(e); }
+    if(!FIXED) requestAnimationFrame(tick);
+  }
+  if (FIXED) tick(0); else requestAnimationFrame(tick);
+  window.__draw = draw;
+})();
+</script></body></html>
