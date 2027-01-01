@@ -34,6 +34,9 @@
   .t-legendary { background: rgba(255,205,70,0.25); color: #ffd97d; }
   #meta-drawer { position: fixed; top: 12px; right: 12px; width: 320px; max-height: calc(100vh - 64px); z-index: 8; display: none; flex-direction: column; background: rgba(8,12,10,0.9); border: 1px solid rgba(125,255,155,0.38); border-radius: 4px; box-shadow: 0 8px 28px rgba(0,0,0,0.65); overflow: hidden; }
   #meta-drawer.open { display: flex; }
+  .m-head-actions { display: flex; align-items: center; gap: 6px; }
+  #btn-close-meta { min-width: 24px; padding: 2px 7px; font: inherit; font-weight: 700; line-height: 1.2; color: #e2ff3d; background: #080c0a; border: 1px solid #e2ff3d; border-radius: 0; cursor: pointer; }
+  #btn-close-meta:hover { background: #e2ff3d; color: #080c0a; }
   .m-head { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-bottom: 1px solid rgba(125,255,155,0.2); font-size: 11px; font-weight: 600; color: #7dff9b; letter-spacing: 0.06em; text-transform: uppercase; }
   #btn-copy-meta { background: rgba(125,255,155,0.14); color: #7dff9b; border: 1px solid rgba(125,255,155,0.45); border-radius: 2px; padding: 2px 7px; font: 600 10px/1.2 ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
   #meta-body { padding: 8px 10px; overflow-y: auto; font-size: 11px; }
@@ -102,7 +105,7 @@
   <button id="bbs-btn-hangup" type="button" title="Hang up and return to CRT viewer (Esc)">Hang Up [Esc]</button>
 </div>
 <div id="meta-drawer">
-  <div class="m-head"><span>OpenSea Traits</span><button id="btn-copy-meta" type="button">Copy JSON</button></div>
+  <div class="m-head"><span>OpenSea Traits</span><span class="m-head-actions"><button id="btn-copy-meta" type="button">Copy JSON</button><button id="btn-close-meta" type="button" title="Close (Esc)" aria-label="Close traits">X</button></span></div>
   <div id="meta-body"></div>
 </div>
 <div id="hud">
@@ -14062,6 +14065,18 @@ function isFullscreen(){return !!(document.fullscreenElement||document.webkitFul
   btnMeta.classList.toggle("active",metaOpen);
   if(metaOpen)updateMetaDrawer();
 });
+function closeMetaDrawer(){if(!metaOpen)return;metaOpen=false;metaBox.classList.remove("open");btnMeta.classList.remove("active");}
+var btnCloseMeta=document.getElementById("btn-close-meta");
+if(btnCloseMeta)btnCloseMeta.addEventListener("click",function(ev){ev.stopPropagation();closeMetaDrawer();});
+document.addEventListener("pointerdown",function(ev){
+  if(!metaOpen)return;
+  var t=ev.target;
+  if(metaBox.contains(t)||(btnMeta&&btnMeta.contains(t)))return;
+  closeMetaDrawer();
+},true);
+window.addEventListener("keydown",function(ev){
+  if(ev.code==="Escape"&&metaOpen){closeMetaDrawer();ev.preventDefault();ev.stopImmediatePropagation();}
+},true);
 btnCopyMeta.addEventListener("click",function(){
   var m=buildOpenSeaMetadata(curToken);
   if(!m)return;
@@ -15589,6 +15604,7 @@ window.__crt={
   layoutMobile();
 })();
 
+window.__dmScope={get token(){return curToken;},MD:MD,Box3:It,V3:D,cam:Yn,roots:function(){var a=[{o:wn}];for(var k in gearRoots)a.push({o:gearRoots[k]});if(modemRoot)a.push({o:modemRoot});return a;}};
 </script>
 <style>
   #btn-specs.active { background: #e2ff3d !important; color: #140810 !important; border-color: #e2ff3d !important; }
