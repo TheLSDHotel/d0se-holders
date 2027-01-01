@@ -7,7 +7,7 @@
  *
  * Usage:
  *   <div id="dream-machine-teaser"></div>
- *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v11/dream-machine-teaser/loader.js" defer><\/script>
+ *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v12/dream-machine-teaser/loader.js" defer><\/script>
  *
  * Optional attributes on the container:
  *   data-target="#id"   mount into another element
@@ -47,9 +47,45 @@
       try { container.dispatchEvent(new CustomEvent("dm-teaser-error", { detail: { message: String(msg) } })); } catch (e) {}
     }
 
+    // v12: touch terminal mode. While connected on a phone the teaser asks the page to pin this
+    // iframe over the visible area above the native keyboard (above the site top bar).
+    var tmSaved = null, tmScroll = 0;
+    function tmPlace() {
+      if (!tmSaved) return;
+      var pvv = window.visualViewport;
+      var top = pvv ? pvv.offsetTop : 0, left = pvv ? pvv.offsetLeft : 0;
+      var w = pvv ? pvv.width : window.innerWidth, h = pvv ? pvv.height : window.innerHeight;
+      iframe.style.position = "fixed";
+      iframe.style.top = top + "px"; iframe.style.left = left + "px";
+      iframe.style.width = w + "px"; iframe.style.height = h + "px";
+      iframe.style.right = "auto"; iframe.style.bottom = "auto";
+      iframe.style.zIndex = "2147483646";
+    }
+    function tmSet(on) {
+      if (on && !tmSaved) {
+        tmSaved = iframe.getAttribute("style") || "";
+        tmScroll = window.scrollY || 0;
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+        tmPlace();
+      } else if (!on && tmSaved !== null) {
+        iframe.setAttribute("style", tmSaved);
+        tmSaved = null;
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+        try { window.scrollTo(0, tmScroll); } catch (e) {}
+      }
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", tmPlace);
+      window.visualViewport.addEventListener("scroll", tmPlace);
+    }
+    window.addEventListener("resize", tmPlace);
+
     window.addEventListener("message", function (ev) {
       if (ev.source !== iframe.contentWindow) return;
       var d = ev.data;
+      if (d && d.source === "bbs-crt" && d.type === "bbs:terminal") { tmSet(!!d.on); return; }
       if (!d || d.source !== "bbs-crt") return;
       if (d.type === "bbs:ready" && !handle.ready) {
         handle.ready = true;
