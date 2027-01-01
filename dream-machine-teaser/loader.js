@@ -7,7 +7,7 @@
  *
  * Usage:
  *   <div id="dream-machine-teaser"></div>
- *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v6/dream-machine-teaser/loader.js" defer><\/script>
+ *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v7/dream-machine-teaser/loader.js" defer><\/script>
  *
  * Optional attributes on the container:
  *   data-target="#id"   mount into another element
