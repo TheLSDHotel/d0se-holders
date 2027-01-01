@@ -15753,23 +15753,15 @@ window.__dmScope={get token(){return curToken;},MD:MD,Box3:It,V3:D,cam:Yn,roots:
       s=Math.floor(Math.min((availW-2*pad)/(cols*8),(pocket?(pocket.bottom-52):(H*0.7))/(rows*16))*dpr)/dpr;
       if(s<0.5){s=0.5;}
       s=Math.min(s,4);
-      // v10: desktop / wide viewports: specs sheet ~2.5x larger, integer glyph scale when >= 1, upper left, not covering the rig.
+      // v11: desktop SPECS size depends ONLY on the viewport (never on camera, zoom, orbit or rig bounds).
       var deskBig=(W>=900&&W>=H);
       if(deskBig){
-        var s0=s, target=s*2.5;
-        var cands=[];
-        if(target>=1){for(var ci=Math.floor(target)+1;ci>=1;ci--)cands.push(ci);} else cands.push(target);
-        var chosen=s0;
-        for(var cj=0;cj<cands.length;cj++){
-          var cs=cands[cj]; if(cs<s0) break;
-          var w2=cols*8*cs+2*pad, h2=rows*16*cs+2*pad;
-          var X1=12, Y1=44, X2=X1+w2, Y2=Y1+h2;
-          if(X2>W-8||Y2>H-56) continue;
-          var hit=false;
-          if(rb&&rb.rects){rb.rects.forEach(function(q){if(X1<q.maxx+6&&X2>q.minx-6&&Y1<q.maxy+6&&Y2>q.miny-6)hit=true;});}
-          if(!hit){chosen=cs;break;}
-        }
-        s=chosen;
+        var vk=Math.min(W/1024,H/640);
+        var vs=vk>=1?Math.floor(vk+1e-6):Math.max(0.5,Math.floor(vk*dpr)/dpr);
+        var maxW=(W-12-8-2*pad)/(cols*8), maxH=(H-44-56-2*pad)/(rows*16);
+        var cap=Math.min(maxW,maxH);
+        if(vs>cap)vs=cap>=1?Math.floor(cap):Math.max(0.5,Math.floor(cap*dpr)/dpr);
+        s=vs;
       }
       var cw2=cols*8*s+2*pad, ch2=rows*16*s+2*pad;
       x=Math.round(Math.max(6,(left-cw2)/2));
