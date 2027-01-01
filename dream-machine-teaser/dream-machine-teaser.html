@@ -3,8 +3,8 @@
 <head>
 <script>
 (function(){
-  var CDN = "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v8/";
-  var RAW = "https://raw.githubusercontent.com/TheLSDHotel/d0se-holders/dm-teaser-v8/";
+  var CDN = "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v9/";
+  var RAW = "https://raw.githubusercontent.com/TheLSDHotel/d0se-holders/dm-teaser-v9/";
   function alt(u){ u = String(u || ""); return u.indexOf(CDN) === 0 ? RAW + u.slice(CDN.length) : null; }
   window.DM_RAW_FALLBACK = alt;
   var nf = window.fetch.bind(window);
@@ -12451,7 +12451,7 @@ var ASSETS_BASE=(function(){
     var p=new URLSearchParams(location.search).get("assets");
     if(p)return p.replace(/\/+$/,"");
   }catch(e){}
-  return window.DM_TEASER_BASE || "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v8/dream-machine-teaser";
+  return window.DM_TEASER_BASE || "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v9/dream-machine-teaser";
 })();
 
 function b64ToBytes(b64){
@@ -13426,7 +13426,11 @@ function applySolvedLayout(poseIdx){
   }
   if(gearRoots.console){
     var _pw=(curToken&&curToken.powerIdx>=0)?PW[curToken.powerIdx]:null;
-    inputs.consoleItem={m:prepMeasure(gearRoots.console),stackable:!(_pw&&_pw.stackable===false)};
+    var _conM9=prepMeasure(gearRoots.console); // v9: SOLIRA 1080 stays off the HALVARD SlopeDeck wedge front, and off any console top its footprint does not fit; flat consoles that fit stay allowed
+    var _sol9=!!(curToken&&Jd[curToken.monIdx]&&Jd[curToken.monIdx].id==="13_solira_1080");
+    var _bw9=crtM.base?crtM.base.x:crtM.size.x*0.72,_bd9=crtM.base?crtM.base.z:crtM.size.z*0.62;
+    var _nofit9=_sol9&&!(_bw9<=_conM9.size.x*1.10&&_bd9<=_conM9.size.z*1.35);
+    inputs.consoleItem={m:_conM9,stackable:!(_pw&&_pw.stackable===false)&&!(_sol9&&_pw&&_pw.id==="02_halvard_slopedeck")&&!_nofit9};
   }
   if(gearRoots.power)inputs.power={m:prepMeasure(gearRoots.power)};
   if(gearRoots.keyboard)inputs.keyboard={m:prepMeasure(gearRoots.keyboard)};

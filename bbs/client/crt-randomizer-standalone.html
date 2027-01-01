@@ -13391,7 +13391,11 @@ function applySolvedLayout(poseIdx){
   }
   if(gearRoots.console){
     var _pw=(curToken&&curToken.powerIdx>=0)?PW[curToken.powerIdx]:null;
-    inputs.consoleItem={m:prepMeasure(gearRoots.console),stackable:!(_pw&&_pw.stackable===false)};
+    var _conM9=prepMeasure(gearRoots.console); // v9: SOLIRA 1080 stays off the HALVARD SlopeDeck wedge front, and off any console top its footprint does not fit; flat consoles that fit stay allowed
+    var _sol9=!!(curToken&&Jd[curToken.monIdx]&&Jd[curToken.monIdx].id==="13_solira_1080");
+    var _bw9=crtM.base?crtM.base.x:crtM.size.x*0.72,_bd9=crtM.base?crtM.base.z:crtM.size.z*0.62;
+    var _nofit9=_sol9&&!(_bw9<=_conM9.size.x*1.10&&_bd9<=_conM9.size.z*1.35);
+    inputs.consoleItem={m:_conM9,stackable:!(_pw&&_pw.stackable===false)&&!(_sol9&&_pw&&_pw.id==="02_halvard_slopedeck")&&!_nofit9};
   }
   if(gearRoots.power)inputs.power={m:prepMeasure(gearRoots.power)};
   if(gearRoots.keyboard)inputs.keyboard={m:prepMeasure(gearRoots.keyboard)};
