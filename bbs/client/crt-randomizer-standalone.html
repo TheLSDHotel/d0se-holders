@@ -12447,7 +12447,7 @@ Kn.enableDamping=!0;
 Kn.dampingFactor=.08;
 Kn.minDistance=.15;
 Kn.maxDistance=4;
-Jt.addEventListener("wheel",function(){userOrbited=!0;curRoll=0;camGlide=null;},{passive:!0});
+Jt.addEventListener("wheel",function(){if(window.__dmCamLock)return;userOrbited=!0;curRoll=0;camGlide=null;},{passive:!0});
 
 pi.add(new Sr(15921386,2763826,1.15));
 var uh=new hi(16774890,2.2);uh.position.set(1.4,2.2,2.4);uh.castShadow=!1;uh.shadow.bias=-0.0005;uh.shadow.normalBias=0.015;pi.add(uh);
@@ -14169,6 +14169,7 @@ function pickComponent(cx,cy){
   return best;
 }
 function focusComponent(root){
+  if(window.__dmCamLock)return;
   if(!root||!curModelBounds)return;
   root.updateMatrixWorld(true);
   var bb=new It().setFromObject(root);
@@ -14266,7 +14267,7 @@ Jt.addEventListener("pointerdown",function(i){
   mn={x:i.clientX,y:i.clientY,t:performance.now(),id:i.pointerId,moved:!1};
 });
 Jt.addEventListener("pointermove",function(i){
-  if(mn&&Math.hypot(i.clientX-mn.x,i.clientY-mn.y)>6){mn.moved=!0;userOrbited=!0;curRoll=0;camGlide=null;}if(i.pointerType==="mouse"&&!mn){
+  if(mn&&Math.hypot(i.clientX-mn.x,i.clientY-mn.y)>6){mn.moved=!0;if(!window.__dmCamLock)userOrbited=!0;curRoll=0;camGlide=null;}if(i.pointerType==="mouse"&&!mn){
     var e=ph(i.clientX,i.clientY);
     if(e&&e.isScreen){
       setControllerHover(false);
@@ -14315,7 +14316,7 @@ Jt.addEventListener("pointerup",function(i){
     if(isTap)focusComponent(gearRoots.extra_hid);
     return;
   }
-  if(isTap){
+  if(isTap&&!window.__dmCamLock){
     var comp=pickComponent(i.clientX,i.clientY);
     if(comp&&!(t&&t.isScreen)){ if(!(t&&t.role)){ focusComponent(comp.root); return; } }
     if(!comp&&!t){ unfocusRig(); return; }
@@ -14882,9 +14883,13 @@ window.addEventListener("keydown",function(ev){
 function updateBbsHud(st){
   if(!bbsBar)return;
   var wasOpen=bbsBar.classList.contains("open");
+  // v10: while connected, lock ALL camera interaction (drag/orbit, pinch/scroll zoom, click-focus) until hang up.
+  window.__dmCamLock=!!(st&&st.connected);
+  if(typeof Kn!=="undefined"&&Kn)Kn.enabled=!window.__dmCamLock;
   if(st&&st.connected){
     bbsBar.classList.add("open");
     if(!wasOpen){var cgIn=computeBbsCloseUp();if(cgIn)startCamGlide(cgIn,550);}
+    if(!wasOpen&&window.BBS&&window.BBS.mobile&&window.BBS.mobile.enabled){try{window.BBS.mobile.focusKeyboard();}catch(e){}}
     if(btnBbs){btnBbs.textContent="Hang Up [Esc]";btnBbs.classList.add("active");}
     if(bbsBarTitle)bbsBarTitle.textContent=(st.boardName||"BBS")+(st.handle?(" · "+st.handle):"");
     if(bbsBtnBaud)bbsBtnBaud.textContent=st.baud===0?"MAX":(st.baud>=1000?(st.baud/1000)+"k":String(st.baud));
@@ -15219,12 +15224,12 @@ window.__crt={
     });
     strip.appendChild(r);
   });
-  document.body.appendChild(strip);
+  // v10: custom on-screen keypad removed; touch devices use the phone's native keyboard.
 
   var btnKbd=document.createElement("button");
   btnKbd.id="bbs-btn-kbd";btnKbd.type="button";btnKbd.textContent="\u2328 Keyboard";
   btnKbd.title="Open the phone keyboard to type on the BBS";
-  if(bbsBar&&bbsBtnHangup)bbsBar.insertBefore(btnKbd,bbsBtnHangup);
+  // v10: Keyboard toggle button removed.
 
   // ---------- key feeding ----------
   function feed(key,extra){
@@ -15281,7 +15286,24 @@ window.__crt={
   },true);
 
   kbd.addEventListener("compositionstart",function(){composing=true;compBefore=kbd.value;});
+  var compFed="";
+  kbd.addEventListener("compositionupdate",function(ev){
+    // v10: Android Chrome composes soft-keyboard letters; feed each new character right away (no commit/space needed).
+    if(!bbsClient.connected)return;
+    var d=String(ev.data||"").replace(/\u200B/g,"");
+    if(d.length>compFed.length&&d.indexOf(compFed)===0)feedText(d.slice(compFed.length));
+    compFed=d;
+  });
   kbd.addEventListener("compositionend",function(ev){
+    var already=compFed;compFed="";
+    if(already){
+      var dd=String(ev.data||"").replace(/\u200B/g,"");
+      composing=false;compBefore=null;
+      if(dd.length>already.length&&dd.indexOf(already)===0)feedText(dd.slice(already.length));
+      resetKbd();
+      suppressInputUntil=performance.now()+150;
+      return;
+    }
     composing=false;
     var data=ev.data||"";
     if(!data&&compBefore!==null&&kbd.value.length>compBefore.length)data=kbd.value.slice(compBefore.length);
@@ -15348,6 +15370,7 @@ window.__crt={
   kbd.addEventListener("input",function(ev){
     var it=ev.inputType||"";
     if(composing||ev.isComposing||it==="insertCompositionText"){return;}
+    if(performance.now()<suppressInputUntil&&kbd.value.replace(/\u200B/g,"")===""){lastVal=kbd.value;suppressInputUntil=0;return;}
     // If beforeinput was cancelable we already handled it and prevented the change.
     if(hasBeforeInput&&ev.cancelable===undefined){}
     if(kbd.value===SENT){lastVal=SENT;return;}
@@ -15491,8 +15514,8 @@ window.__crt={
     updateKbInset();
     var vb=visBox();
     var show=MOBILE&&connected();
-    strip.style.display=show?"flex":"none";
-    if(btnKbd)btnKbd.style.display=MOBILE?"inline-block":"none";
+    strip.style.display="none";
+    btnKbd.style.display="none";
     document.body.classList.toggle("bbs-mobile",MOBILE);
     document.body.classList.toggle("bbs-mobile-connected",show);
     if(!show){stripH=0;document.documentElement.style.setProperty("--bbs-strip-h","0px");return;}
@@ -15730,11 +15753,31 @@ window.__dmScope={get token(){return curToken;},MD:MD,Box3:It,V3:D,cam:Yn,roots:
       s=Math.floor(Math.min((availW-2*pad)/(cols*8),(pocket?(pocket.bottom-52):(H*0.7))/(rows*16))*dpr)/dpr;
       if(s<0.5){s=0.5;}
       s=Math.min(s,4);
+      // v10: desktop / wide viewports: specs sheet ~2.5x larger, integer glyph scale when >= 1, upper left, not covering the rig.
+      var deskBig=(W>=900&&W>=H);
+      if(deskBig){
+        var s0=s, target=s*2.5;
+        var cands=[];
+        if(target>=1){for(var ci=Math.floor(target)+1;ci>=1;ci--)cands.push(ci);} else cands.push(target);
+        var chosen=s0;
+        for(var cj=0;cj<cands.length;cj++){
+          var cs=cands[cj]; if(cs<s0) break;
+          var w2=cols*8*cs+2*pad, h2=rows*16*cs+2*pad;
+          var X1=12, Y1=44, X2=X1+w2, Y2=Y1+h2;
+          if(X2>W-8||Y2>H-56) continue;
+          var hit=false;
+          if(rb&&rb.rects){rb.rects.forEach(function(q){if(X1<q.maxx+6&&X2>q.minx-6&&Y1<q.maxy+6&&Y2>q.miny-6)hit=true;});}
+          if(!hit){chosen=cs;break;}
+        }
+        s=chosen;
+      }
       var cw2=cols*8*s+2*pad, ch2=rows*16*s+2*pad;
       x=Math.round(Math.max(6,(left-cw2)/2));
+      if(deskBig)x=12;
       var mid=rb?(rb.miny+rb.maxy)/2:H/2;
       y=Math.round(Math.min(Math.max(44,mid-ch2/2),H-ch2-60));
       if(pocket)y=Math.round(Math.max(44,(pocket.bottom-8-ch2+44)/2));
+      if(deskBig)y=44;
     }
     var key=[on,W,H,dpr,s,x,y,compact,JSON.stringify(L),L.summary].join("|");
     if(key===lastKey&&cv.classList.contains("on"))return;
