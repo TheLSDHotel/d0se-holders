@@ -3,8 +3,8 @@
 <head>
 <script>
 (function(){
-  var CDN = "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v5/";
-  var RAW = "https://raw.githubusercontent.com/TheLSDHotel/d0se-holders/dm-teaser-v5/";
+  var CDN = "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v6/";
+  var RAW = "https://raw.githubusercontent.com/TheLSDHotel/d0se-holders/dm-teaser-v6/";
   function alt(u){ u = String(u || ""); return u.indexOf(CDN) === 0 ? RAW + u.slice(CDN.length) : null; }
   window.DM_RAW_FALLBACK = alt;
   var nf = window.fetch.bind(window);
@@ -2950,6 +2950,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = api;
       }
     }
     var crt = put("crt", inputs.crt, 0, crtZ, crtBottom, 0);
+    // v6: on a console, center the monitor's BASE footprint (not its body box) on the console top.
+    if ((consoleUnder || deskStack) && placed.console && inputs.crt.base) {
+      var bcz = inputs.crt.base.cz || 0, bcx = inputs.crt.base.cx || 0;
+      var dzB = (placed.console.center[2] - bcz) - crtZ;
+      var dxB = (placed.console.center[0] - bcx) - 0;
+      if (Math.abs(dzB) > 1e-6 || Math.abs(dxB) > 1e-6) {
+        crt.pos[2] += dzB; crt.center[2] += dzB; crt.min[2] += dzB; crt.max[2] += dzB;
+        crt.pos[0] += dxB; crt.center[0] += dxB; crt.min[0] += dxB; crt.max[0] += dxB;
+      }
+    }
 
     // 2. Tower (vertical case) beside CRT
     var tower = null;
@@ -12438,7 +12448,7 @@ var ASSETS_BASE=(function(){
     var p=new URLSearchParams(location.search).get("assets");
     if(p)return p.replace(/\/+$/,"");
   }catch(e){}
-  return window.DM_TEASER_BASE || "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v5/dream-machine-teaser";
+  return window.DM_TEASER_BASE || "https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v6/dream-machine-teaser";
 })();
 
 function b64ToBytes(b64){
@@ -13306,7 +13316,7 @@ function measureVisible(obj){
       }
     }
   });
-  var base=(bx1>=bx0)?{x:bx1-bx0,z:bz1-bz0}:null;
+  var base=(bx1>=bx0)?{x:bx1-bx0,z:bz1-bz0,cx:(bx0+bx1)/2-c.x,cz:(bz0+bz1)/2-c.z}:null;
   return {size:{x:s.x,y:s.y,z:s.z},off:{x:-c.x,y:-b.min.y,z:-c.z},box:b,base:base};
 }
 
@@ -13409,7 +13419,18 @@ function applySolvedLayout(poseIdx){
       puck:gearRoots.puck?prepMeasure(gearRoots.puck):null
     };
   }
+  // v6: HALVARD TurnDeck carries a tilted swivel platter on top. With a monitor stacked on it the
+  // platter reads as a floating tilted plate and lifts the monitor off the console, so hide it while stacked.
+  var _turnSwivel=[];
+  if(gearRoots.console)gearRoots.console.traverse(function(n){if(n.name==="Swivel_Tilt")_turnSwivel.push(n);});
+  _turnSwivel.forEach(function(n){n.visible=true;});
+  if(_turnSwivel.length&&inputs.consoleItem)inputs.consoleItem.m=prepMeasure(gearRoots.console);
   var res=window.BBS_LAYOUT.solveLayout(inputs);
+  if(_turnSwivel.length&&res.placed.console&&res.placed.crt&&Math.abs(res.placed.crt.min[1]-res.placed.console.max[1])<0.003){
+    _turnSwivel.forEach(function(n){n.visible=false;});
+    inputs.consoleItem.m=prepMeasure(gearRoots.console);
+    res=window.BBS_LAYOUT.solveLayout(inputs);
+  }
   curLayout=res;
   function placeObj(id,obj){
     var p=res.placed[id];
