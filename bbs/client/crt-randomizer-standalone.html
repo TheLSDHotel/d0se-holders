@@ -14885,7 +14885,30 @@ function updateBbsHud(st){
   var wasOpen=bbsBar.classList.contains("open");
   // v10: while connected, lock ALL camera interaction (drag/orbit, pinch/scroll zoom, click-focus) until hang up.
   window.__dmCamLock=!!(st&&st.connected);
-  if(typeof Kn!=="undefined"&&Kn)Kn.enabled=!window.__dmCamLock;
+  if(typeof Kn!=="undefined"&&Kn){
+    // v13: remember the exact controls state before connecting and put it back on hang up,
+    // including any pointer OrbitControls is still tracking (a stuck pointer makes a one-finger drag act as a two-finger pan).
+    if(window.__dmCamLock){
+      if(!window.__dmCtrlSaved){
+        window.__dmCtrlSaved={one:Kn.touches.ONE,two:Kn.touches.TWO,rotate:Kn.enableRotate,pan:Kn.enablePan,zoom:Kn.enableZoom,
+          left:Kn.mouseButtons.LEFT,middle:Kn.mouseButtons.MIDDLE,right:Kn.mouseButtons.RIGHT,
+          target:Kn.target.clone(),touchAction:Kn.domElement?Kn.domElement.style.touchAction:null,
+          viewTA:Jt?Jt.style.touchAction:null};
+      }
+    }else if(window.__dmCtrlSaved){
+      var cs=window.__dmCtrlSaved;window.__dmCtrlSaved=null;
+      Kn.touches.ONE=cs.one;Kn.touches.TWO=cs.two;
+      Kn.enableRotate=cs.rotate;Kn.enablePan=cs.pan;Kn.enableZoom=cs.zoom;
+      Kn.mouseButtons.LEFT=cs.left;Kn.mouseButtons.MIDDLE=cs.middle;Kn.mouseButtons.RIGHT=cs.right;
+      if(Kn._pointers)Kn._pointers.length=0;
+      if(Kn._pointerPositions)Kn._pointerPositions={};
+      Kn.state=-1;
+      if(Kn.domElement&&cs.touchAction!==null)Kn.domElement.style.touchAction=cs.touchAction;
+      if(Jt&&cs.viewTA!==null)Jt.style.touchAction=cs.viewTA;
+      if(cs.target)Kn.target.copy(cs.target);
+    }
+    Kn.enabled=!window.__dmCamLock;
+  }
   if(st&&st.connected){
     bbsBar.classList.add("open");
     if(!wasOpen){var cgIn=computeBbsCloseUp();if(cgIn)startCamGlide(cgIn,550);}
@@ -15639,13 +15662,13 @@ window.__crt={
     tm=document.createElement("div");tm.id="dm-term-mode";
     tm.style.cssText="position:fixed;left:0;top:0;width:100%;display:none;background:#07040a;z-index:2147483646;overflow:hidden;touch-action:none;";
     tmBar=document.createElement("div");
-    tmBar.style.cssText="position:absolute;left:0;top:0;right:0;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;background:#0d0810;border-bottom:1px solid #2a2230;color:#e8e2d6;font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;";
-    tmBar.innerHTML='<span class="tm-name" style="flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;color:#7dff9b"></span><span class="tm-speed" style="flex:0 0 auto;color:#cfe0ff"></span><button type="button" class="tm-hang" style="flex:0 0 auto;height:24px;padding:0 10px;border-radius:3px;border:1px solid rgba(255,110,110,0.6);background:rgba(140,22,22,0.9);color:#ffd0d0;font:700 12px/1 ui-monospace,Menlo,Consolas,monospace;">Hang Up</button>';
+    tmBar.style.cssText="position:absolute;left:0;top:0;right:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;background:#0d0810;border-bottom:1px solid #2a2230;color:#e8e2d6;font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;";
+    tmBar.innerHTML='<span class="tm-name" style="flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;color:#7dff9b"></span><span class="tm-speed" style="flex:0 0 auto;color:#cfe0ff"></span><button type="button" class="tm-hang" style="flex:0 0 auto;margin-left:auto;min-height:44px;height:44px;padding:0 14px;border-radius:3px;border:1px solid rgba(226,255,61,0.55);background:rgba(20,8,16,0.82);color:#e2ff3d;font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:0.08em;text-transform:uppercase;touch-action:manipulation;-webkit-tap-highlight-color:transparent;">Disconnect</button>';
     tmCv=document.createElement("canvas");tmCv.width=640;tmCv.height=400;
     tmCv.style.cssText="position:absolute;image-rendering:pixelated;image-rendering:crisp-edges;display:block;";
     tm.appendChild(tmBar);tm.appendChild(tmCv);
     document.body.appendChild(tm);
-    tmBar.querySelector(".tm-hang").addEventListener("click",function(ev){ev.preventDefault();if(bbsClient&&bbsClient.connected)bbsClient.hangup(true);});
+    (function(){var hb=tmBar.querySelector(".tm-hang");var discAt=0;function doDisc(ev){if(ev){ev.preventDefault();ev.stopPropagation();}var now=Date.now();if(now-discAt<700)return;discAt=now;if(bbsClient&&bbsClient.connected)bbsClient.hangup(true);}hb.addEventListener("click",doDisc);hb.addEventListener("pointerup",function(ev){if(ev.pointerType==="touch"||ev.pointerType==="pen")doDisc(ev);});})();
     tm.addEventListener("pointerdown",function(ev){if(ev.target.closest&&ev.target.closest("button"))return;if(ev.cancelable)ev.preventDefault();focusKbd();},true);
     tm.addEventListener("pointerup",function(){focusKbd();},true);
   }
@@ -15682,7 +15705,7 @@ window.__crt={
     var vb=visBox();
     if(inFrame()){tm.style.left="0px";tm.style.top="0px";tm.style.width="100%";tm.style.height="100%";vb={top:0,left:0,w:window.innerWidth,h:window.innerHeight};}
     else{tm.style.left=Math.round(vb.left)+"px";tm.style.top=Math.round(vb.top)+"px";tm.style.width=Math.round(vb.w)+"px";tm.style.height=Math.round(vb.h)+"px";}
-    var barH=32,availW=vb.w,availH=Math.max(40,vb.h-barH);
+    var barH=56,availW=vb.w,availH=Math.max(40,vb.h-barH);
     var dpr=window.devicePixelRatio||1;
     var k=(Math.min(availW*dpr/640,availH*dpr/400));
     var devW,devH;

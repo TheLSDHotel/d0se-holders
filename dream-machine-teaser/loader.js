@@ -7,7 +7,7 @@
  *
  * Usage:
  *   <div id="dream-machine-teaser"></div>
- *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v12/dream-machine-teaser/loader.js" defer><\/script>
+ *   <script src="https://cdn.jsdelivr.net/gh/TheLSDHotel/d0se-holders@dm-teaser-v13/dream-machine-teaser/loader.js" defer><\/script>
  *
  * Optional attributes on the container:
  *   data-target="#id"   mount into another element
@@ -49,7 +49,31 @@
 
     // v12: touch terminal mode. While connected on a phone the teaser asks the page to pin this
     // iframe over the visible area above the native keyboard (above the site top bar).
-    var tmSaved = null, tmScroll = 0;
+    var tmSaved = null, tmScroll = 0, tmLift = [];
+    // v13: a position:fixed iframe is still trapped inside any ancestor stacking context
+    // (on /bbs, main is position:relative; z-index:1), so the site top bar paints over the
+    // terminal status bar. Lift those ancestors above the nav while terminal mode is on.
+    function tmLiftOn() {
+      tmLiftOff();
+      var n = iframe.parentElement;
+      while (n && n !== document.documentElement) {
+        var cs = getComputedStyle(n);
+        var trapped = cs.zIndex !== "auto" || cs.transform !== "none" || cs.filter !== "none" || cs.opacity !== "1" || cs.isolation === "isolate" || (cs.willChange && cs.willChange.indexOf("transform") >= 0);
+        if (trapped) {
+          tmLift.push({ el: n, z: n.style.zIndex, pos: n.style.position });
+          if (cs.position === "static") n.style.position = "relative";
+          n.style.zIndex = "2147483647";
+        }
+        n = n.parentElement;
+      }
+    }
+    function tmLiftOff() {
+      for (var i = 0; i < tmLift.length; i++) {
+        tmLift[i].el.style.zIndex = tmLift[i].z;
+        tmLift[i].el.style.position = tmLift[i].pos;
+      }
+      tmLift = [];
+    }
     function tmPlace() {
       if (!tmSaved) return;
       var pvv = window.visualViewport;
@@ -67,9 +91,11 @@
         tmScroll = window.scrollY || 0;
         document.documentElement.style.overflow = "hidden";
         document.body.style.overflow = "hidden";
+        tmLiftOn();
         tmPlace();
       } else if (!on && tmSaved !== null) {
         iframe.setAttribute("style", tmSaved);
+        tmLiftOff();
         tmSaved = null;
         document.documentElement.style.overflow = "";
         document.body.style.overflow = "";
